@@ -22,6 +22,7 @@ DEFAULT_TRAIN_SEEDS = (11, 21, 42, 84, 126)
 NUMERIC_METRICS = (
     "accuracy",
     "macro_f1",
+    "supported_label_macro_f1",
     "weighted_f1",
     "precision_macro",
     "recall_macro",
@@ -110,6 +111,13 @@ def parse_args() -> argparse.Namespace:
         default=42,
         help="Fixed random seed for the train/validation/test split.",
     )
+    parser.add_argument(
+        "--split-dir",
+        "--precomputed-splits",
+        type=Path,
+        default=None,
+        help="Optional validated precomputed entity-held-out split directory.",
+    )
     parser.add_argument("--train-size", type=float, default=0.8)
     parser.add_argument("--valid-size", type=float, default=0.1)
     parser.add_argument("--test-size", type=float, default=0.1)
@@ -122,6 +130,11 @@ def parse_args() -> argparse.Namespace:
         "--skip-existing",
         action="store_true",
         help="Reuse completed runs when train_report.json already exists.",
+    )
+    parser.add_argument(
+        "--skip-test-evaluation",
+        action="store_true",
+        help="Train/export each run without evaluating its held-out test partition.",
     )
     return parser.parse_args()
 
@@ -165,6 +178,8 @@ def build_command(
     train_size: float,
     valid_size: float,
     test_size: float,
+    split_dir: Path | None = None,
+    skip_test_evaluation: bool = False,
 ) -> list[str]:
     command = [
         python_executable,
@@ -190,6 +205,10 @@ def build_command(
         command.extend(["--task", spec.task])
     if spec.uses_config:
         command.extend(["--config", str(config_path)])
+    if split_dir is not None:
+        command.extend(["--split-dir", str(split_dir)])
+    if skip_test_evaluation:
+        command.append("--skip-test-evaluation")
     return command
 
 
@@ -207,6 +226,9 @@ def run_one_experiment(
     valid_size: float,
     test_size: float,
     skip_existing: bool,
+    split_dir: Path | None = None,
+    expected_split_manifest_sha256: str | None = None,
+    skip_test_evaluation: bool = False,
 ) -> dict[str, Any]:
     export_dir = export_dir_for(output_root, spec.model_id, train_seed)
     report_path = report_path_for(output_root, spec.model_id, train_seed)
@@ -214,6 +236,18 @@ def run_one_experiment(
     if skip_existing and report_path.exists():
         print(f"[reuse] {spec.model_id} {seed_tag(train_seed)}")
         report = read_json(report_path)
+        recorded_test_skip = bool(report.get("test_evaluation_skipped", False))
+        if recorded_test_skip != bool(skip_test_evaluation):
+            raise ValueError(
+                f"Refusing to reuse {report_path}: its test-evaluation policy does not match "
+                "the requested run."
+            )
+        if split_dir is not None:
+            recorded_hash = report.get("split_provenance", {}).get("manifest_sha256")
+            if recorded_hash != expected_split_manifest_sha256:
+                raise ValueError(
+                    f"Refusing to reuse {report_path}: it was not produced from the requested split manifest."
+                )
     else:
         export_dir.mkdir(parents=True, exist_ok=True)
         command = build_command(
@@ -227,6 +261,8 @@ def run_one_experiment(
             train_size=train_size,
             valid_size=valid_size,
             test_size=test_size,
+            split_dir=split_dir,
+            skip_test_evaluation=skip_test_evaluation,
         )
         print(f"[run] {spec.model_id} {seed_tag(train_seed)}")
         print("      " + " ".join(command))
@@ -303,6 +339,34 @@ def aggregate_runs(runs: list[dict[str, Any]]) -> dict[str, Any]:
                     ]
                     if values:
                         task_summary[metric_name] = _metric_aggregate(values)
+                class_labels = sorted(
+                    {
+                        label
+                        for run in model_runs
+                        for label in (
+                            ((run["report"].get(split_name) or {}).get(task) or {})
+                            .get("per_label_support", {})
+                            .keys()
+                        )
+                    }
+                )
+                class_support: dict[str, Any] = {}
+                for label in class_labels:
+                    values = [
+                        float(task_metrics["per_label_support"][label])
+                        for run in model_runs
+                        if (task_metrics := (run["report"].get(split_name) or {}).get(task))
+                        and label in task_metrics.get("per_label_support", {})
+                    ]
+                    if values:
+                        class_support[label] = _metric_aggregate(values)
+                if class_support:
+                    task_summary["class_support"] = class_support
+                    task_summary["supported_labels"] = [
+                        label
+                        for label in class_labels
+                        if class_support[label]["mean"] > 0
+                    ]
                 if task_summary:
                     split_summary[task] = task_summary
             model_summary[split_name] = split_summary
@@ -318,6 +382,8 @@ def aggregates_to_csv_rows(aggregates: dict[str, Any]) -> list[dict[str, Any]]:
         for split_name in ("validation_metrics", "test_metrics"):
             for task, task_summary in sorted(model_summary[split_name].items()):
                 for metric_name, metric_summary in sorted(task_summary.items()):
+                    if metric_name in {"class_support", "supported_labels"}:
+                        continue
                     rows.append(
                         {
                             "model": model_id,
@@ -360,31 +426,82 @@ def build_markdown_summary(
     split_seed: int,
     train_seeds: list[int],
     aggregates: dict[str, Any],
+    test_evaluation_skipped: bool = False,
 ) -> str:
+    validation_rows: list[str] = []
+    for model_id, model_summary in sorted(aggregates.items()):
+        for task, task_summary in sorted(model_summary["validation_metrics"].items()):
+            macro_f1 = task_summary.get("macro_f1")
+            supported_macro = task_summary.get("supported_label_macro_f1")
+            accuracy = task_summary.get("accuracy")
+            support = task_summary.get("support")
+            if not macro_f1 or not accuracy:
+                continue
+            class_support = task_summary.get("class_support", {})
+            support_text = ", ".join(
+                f"{label}: {stats['mean']:.0f}"
+                for label, stats in sorted(class_support.items())
+            ) or "unavailable"
+            supported_value = (
+                f"{supported_macro['mean']:.4f} +/- {supported_macro['std']:.4f}"
+                if supported_macro
+                else "unavailable"
+            )
+            validation_rows.append(
+                "| "
+                + f"`{model_id}` | `{task}` | {macro_f1['mean']:.4f} +/- {macro_f1['std']:.4f} | "
+                + f"{supported_value} | {accuracy['mean']:.4f} +/- {accuracy['std']:.4f} | "
+                + f"{support['mean']:.0f} | {support_text} |"
+            )
+
     lines = [
-        "# Multi-Seed Experiment Summary",
+        "# Experiment Summary",
         "",
         f"- Input: `{input_path}`",
         f"- Fixed split seed: `{split_seed}`",
         f"- Training seeds: `{', '.join(str(seed) for seed in train_seeds)}`",
-        "",
-        "## Test Macro-F1",
-        "",
-        "| Model | Task | Macro-F1 | Accuracy |",
-        "|---|---|---:|---:|",
     ]
-    for model_id, model_summary in sorted(aggregates.items()):
-        for task, task_summary in sorted(model_summary["test_metrics"].items()):
-            macro_f1 = task_summary.get("macro_f1")
-            accuracy = task_summary.get("accuracy")
-            if not macro_f1 or not accuracy:
-                continue
-            lines.append(
-                "| "
-                + f"`{model_id}` | `{task}` | "
-                + f"{macro_f1['mean']:.4f} +/- {macro_f1['std']:.4f} | "
-                + f"{accuracy['mean']:.4f} +/- {accuracy['std']:.4f} |"
-            )
+    if test_evaluation_skipped:
+        mode = "one-seed engineering smoke" if len(train_seeds) == 1 else "validation-only exploratory run"
+        lines.extend(
+            [
+                f"- Evaluation scope: {mode}; validation metrics are exploratory.",
+                "- Test evaluation: intentionally skipped; no test metrics are reported.",
+                "",
+                "## Validation metrics (exploratory)",
+                "",
+                "| Model | Task | Full-label Macro-F1 | Supported-label Macro-F1 | Accuracy | Support | Class support |",
+                "|---|---|---:|---:|---:|---:|---|",
+            ]
+        )
+        if validation_rows:
+            lines.extend(validation_rows)
+        else:
+            lines.append("No validation metrics are available.")
+    else:
+        lines.extend(
+            [
+                "",
+                "## Test Macro-F1",
+                "",
+                "| Model | Task | Macro-F1 | Accuracy |",
+                "|---|---|---:|---:|",
+            ]
+        )
+        test_rows: list[str] = []
+        for model_id, model_summary in sorted(aggregates.items()):
+            for task, task_summary in sorted(model_summary["test_metrics"].items()):
+                macro_f1 = task_summary.get("macro_f1")
+                accuracy = task_summary.get("accuracy")
+                if not macro_f1 or not accuracy:
+                    continue
+                test_rows.append(
+                    "| "
+                    + f"`{model_id}` | `{task}` | "
+                    + f"{macro_f1['mean']:.4f} +/- {macro_f1['std']:.4f} | "
+                    + f"{accuracy['mean']:.4f} +/- {accuracy['std']:.4f} |"
+                )
+        lines.extend(test_rows or ["No test metrics are available."])
     lines.append("")
     return "\n".join(lines)
 
@@ -392,6 +509,22 @@ def build_markdown_summary(
 def main() -> int:
     args = parse_args()
     repo_root = Path(__file__).resolve().parent.parent
+    split_provenance: dict[str, Any] | None = None
+    if args.split_dir is not None:
+        # Validate the source binding before creating output directories or starting children.
+        sys.path.insert(0, str(repo_root / "src"))
+        from reviewguard.data import load_unified_records
+        from reviewguard.training.precomputed_splits import load_precomputed_splits
+
+        _, split_provenance = load_precomputed_splits(
+            split_dir=args.split_dir,
+            input_path=args.input,
+            input_records=load_unified_records(args.input),
+        )
+        if int(split_provenance["split_seed"]) != args.split_seed:
+            raise ValueError(
+                "--split-seed conflicts with the seed recorded in --split-dir/audit.json."
+            )
     output_root = args.output_root
     report_dir = args.report_dir
     output_root.mkdir(parents=True, exist_ok=True)
@@ -415,6 +548,11 @@ def main() -> int:
                     valid_size=args.valid_size,
                     test_size=args.test_size,
                     skip_existing=args.skip_existing,
+                    split_dir=args.split_dir,
+                    expected_split_manifest_sha256=(
+                        split_provenance["manifest_sha256"] if split_provenance else None
+                    ),
+                    skip_test_evaluation=args.skip_test_evaluation,
                 )
             )
 
@@ -423,8 +561,21 @@ def main() -> int:
         "input_path": str(args.input),
         "config_path": str(args.config),
         "split_seed": args.split_seed,
+        **({"split_provenance": split_provenance} if split_provenance else {}),
         "train_seeds": list(args.train_seeds),
         "models": list(args.models),
+        "test_evaluation_skipped": args.skip_test_evaluation,
+        "evaluation_scope": {
+            "mode": (
+                "one_seed_engineering_smoke"
+                if args.skip_test_evaluation and len(args.train_seeds) == 1
+                else "validation_only_exploratory"
+                if args.skip_test_evaluation
+                else "test_evaluated"
+            ),
+            "validation_is_exploratory": args.skip_test_evaluation,
+            "test_metrics_reported": not args.skip_test_evaluation,
+        },
         "runs": [
             {
                 "model_id": run["model_id"],
@@ -453,6 +604,7 @@ def main() -> int:
             split_seed=args.split_seed,
             train_seeds=list(args.train_seeds),
             aggregates=aggregates,
+            test_evaluation_skipped=args.skip_test_evaluation,
         )
         + "\n",
         encoding="utf-8",
