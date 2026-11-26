@@ -28,6 +28,14 @@ def test_analyzer_readiness_requires_export_files(tmp_path: Path) -> None:
     assert analyzer.effective_model_name() == "demo"
 
 
+def test_research_context_states_provenance_scope_and_uncalibrated_status(tmp_path: Path) -> None:
+    analyzer = ReviewAnalyzer(checkpoint_dir=tmp_path)
+    context = analyzer.research_context()
+
+    assert "MAiDE-up human-authored versus AI-generated hotel-review text" in context["warnings"][0]
+    assert "uncalibrated research signals" in context["warnings"][1]
+
+
 def test_analyzer_returns_explanation_artifacts() -> None:
     class DummyTokenizer:
         def __call__(self, text: str, **kwargs):

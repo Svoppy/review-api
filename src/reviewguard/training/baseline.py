@@ -79,6 +79,29 @@ class ClassicalBaselineTrainer:
             outputs[task] = model.predict(texts).tolist()
         return outputs
 
+    def predict_probabilities(self, records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        """Return probabilities in the shared task label order, including absent classes as zero."""
+        outputs: dict[str, dict[str, Any]] = {}
+        texts = [record["text"] for record in records]
+        label_spaces = {
+            "sentiment": SENTIMENT_LABELS,
+            "authenticity": AUTHENTICITY_LABELS,
+        }
+        for task, model in self.models.items():
+            labels = list(label_spaces[task])
+            model_classes = [str(label) for label in model.classes_]
+            raw_probabilities = model.predict_proba(texts)
+            class_indexes = {label: index for index, label in enumerate(model_classes)}
+            probabilities = [
+                [
+                    float(row[class_indexes[label]]) if label in class_indexes else 0.0
+                    for label in labels
+                ]
+                for row in raw_probabilities
+            ]
+            outputs[task] = {"labels": labels, "probabilities": probabilities}
+        return outputs
+
     def evaluate(self, records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         predictions = self.predict(records)
         return compute_multitask_metrics(

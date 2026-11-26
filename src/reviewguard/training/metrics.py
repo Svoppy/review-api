@@ -3,7 +3,12 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from typing import Any
 
-from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_recall_fscore_support
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_recall_fscore_support,
+)
 
 
 LABEL_FIELDS = {
@@ -21,6 +26,8 @@ class TaskMetrics:
     recall_macro: float
     support: int
     per_label_support: dict[str, int]
+    supported_labels: list[str]
+    supported_label_macro_f1: float
     confusion_matrix: list[list[int]]
 
     def to_dict(self) -> dict[str, Any]:
@@ -46,6 +53,18 @@ def compute_classification_metrics(
         zero_division=0,
     )
     per_label_support = {label: int(label_support) for label, label_support in zip(labels, support)}
+    per_label_f1 = f1_score(
+        y_true,
+        y_pred,
+        labels=labels,
+        average=None,
+        zero_division=0,
+    )
+    supported_indexes = [index for index, label_support in enumerate(support) if label_support > 0]
+    supported_labels = [labels[index] for index in supported_indexes]
+    supported_label_macro_f1 = float(
+        sum(float(per_label_f1[index]) for index in supported_indexes) / len(supported_indexes)
+    )
 
     precision_macro = float(sum(precision) / len(labels))
     recall_macro = float(sum(recall) / len(labels))
@@ -60,6 +79,8 @@ def compute_classification_metrics(
         recall_macro=recall_macro,
         support=len(y_true),
         per_label_support=per_label_support,
+        supported_labels=supported_labels,
+        supported_label_macro_f1=supported_label_macro_f1,
         confusion_matrix=confusion_matrix(y_true, y_pred, labels=labels).tolist(),
     )
 

@@ -5,6 +5,7 @@ import csv
 import json
 import re
 import sys
+import warnings
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Iterator, Mapping
@@ -115,7 +116,7 @@ def normalize_sentiment_label(value: Any) -> str | None:
     raw = str(value).strip().lower()
     if raw in {"negative", "neg", "-1", "bad", "anger", "sadness"}:
         return "negative"
-    if raw in {"neutral", "neu", "0", "mixed"}:
+    if raw in {"neutral", "neautral", "neu", "0", "mixed"}:
         return "neutral"
     if raw in {"positive", "pos", "1", "good", "joy"}:
         return "positive"
@@ -269,46 +270,87 @@ def normalize_language(value: Any) -> str:
 
 def load_rureviews(path: str | Path) -> list[UnifiedReviewRecord]:
     dataset_path = Path(path)
-    with dataset_path.open("r", encoding="utf-8") as handle:
-        header = handle.readline().strip()
-        if header == "review\tsentiment":
+    with dataset_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        header_line = handle.readline()
+        delimiter = "\t" if "\t" in header_line else ","
+        header = next(csv.reader([header_line], delimiter=delimiter, strict=True))
+        normalized_header = [field.strip().lower() for field in header]
+        if delimiter == "\t" and normalized_header == ["review", "sentiment"]:
             records: list[UnifiedReviewRecord] = []
-            buffer = ""
+            reader = csv.reader(handle, delimiter="\t", strict=True)
             record_index = 0
-            for line in handle:
-                if not line.strip() and not buffer:
-                    continue
-                buffer += line
-                candidate = buffer.rstrip("\n")
-                if "\t" not in candidate:
-                    continue
-                text, sentiment_label = candidate.rsplit("\t", 1)
-                try:
-                    normalize_sentiment_label(sentiment_label)
-                except ValueError:
-                    continue
-                if len(text) >= 2 and text.startswith('"') and text.endswith('"'):
-                    text = text[1:-1].replace('""', '"')
-                record_index += 1
-                records.append(
-                    _build_record(
-                        text=text,
-                        source="rureviews",
-                        language="ru",
-                        domain="ecommerce",
-                        sentiment_label=sentiment_label,
-                        record_id=record_index,
-                        metadata={
-                            "raw_dataset": "RuReviews",
-                            "sentiment_label_origin": "dataset_label",
-                        },
+            empty_text_records = 0
+            try:
+                for fields in reader:
+                    if not fields:
+                        continue
+                    source_line = reader.line_num + 1  # Account for the header already read above.
+                    record_index += 1
+                    if len(fields) < 2:
+                        raise ValueError(
+                            f"Malformed RuReviews TSV row ending at line {source_line}: expected review and sentiment fields."
+                        )
+
+                    # Correctly quoted TSV keeps embedded tabs inside one field.
+                    # Legacy unquoted exports use the final field as the label
+                    # and leave review-internal tabs as separate fields.
+                    sentiment_label = fields[-1]
+                    try:
+                        normalized_sentiment = normalize_sentiment_label(sentiment_label)
+                    except ValueError as error:
+                        raise ValueError(
+                            f"Malformed RuReviews TSV row ending at line {source_line}: invalid sentiment field."
+                        ) from error
+                    if normalized_sentiment is None:
+                        raise ValueError(
+                            f"Malformed RuReviews TSV row ending at line {source_line}: sentiment field is empty."
+                        )
+                    text = "\t".join(fields[:-1])
+                    if not normalize_text(text):
+                        empty_text_records += 1
+                        continue
+
+                    records.append(
+                        _build_record(
+                            text=text,
+                            source="rureviews",
+                            language="ru",
+                            domain="ecommerce",
+                            sentiment_label=sentiment_label,
+                            record_id=record_index,
+                            metadata={
+                                "raw_dataset": "RuReviews",
+                                "sentiment_label_origin": "dataset_label",
+                            },
+                        )
                     )
+            except csv.Error as error:
+                raise ValueError(
+                    f"Malformed RuReviews TSV near line {reader.line_num + 1}: {error}"
+                ) from error
+            if empty_text_records:
+                warnings.warn(
+                    f"Skipped {empty_text_records} RuReviews TSV row(s) with empty review text.",
+                    RuntimeWarning,
+                    stacklevel=2,
                 )
-                buffer = ""
             return records
 
+    if delimiter == "\t":
+        raise ValueError(
+            f"Unsupported RuReviews TSV header in {dataset_path}: expected review and sentiment columns."
+        )
+
     records: list[UnifiedReviewRecord] = []
-    for row in _iter_tabular_rows(dataset_path):
+    with dataset_path.open("r", encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle, delimiter=",", strict=True)
+        try:
+            rows = list(reader)
+        except csv.Error as error:
+            raise ValueError(
+                f"Malformed RuReviews CSV near line {reader.line_num}: {error}"
+            ) from error
+    for row in rows:
         records.append(
             _build_record(
                 text=_choose_field(row, "text", "review", "review_text", "content"),
