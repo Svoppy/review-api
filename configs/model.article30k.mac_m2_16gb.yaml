@@ -1,4 +1,5 @@
 model_name: FacebookAI/xlm-roberta-base
+model_revision: e73636d4f797dec63c3081bb6ed5c7b0bb3f2089
 max_length: 192
 dropout: 0.1
 pooling: cls
