@@ -1,0 +1,409 @@
+{
+  "analysis": "external_rating_based_sentiment_sensitivity",
+  "baseline_config": {
+    "class_weight": "balanced",
+    "max_features": 50000,
+    "max_iter": 1000,
+    "min_df": 1,
+    "ngram_range": [
+      1,
+      2
+    ],
+    "random_state": 42
+  },
+  "code_sha256": {
+    "scripts/audit_rureviews_repair_sensitivity.py": "2fddd128d328f7a4879f39a7f6a7c96349890d6acadcc00f891c5eeeed6c500c",
+    "scripts/evaluate_external_sentiment_tests.py": "0f51bab49e51997a6752713ecf5d498c22596c2431c4107b82511625ad3f8e74",
+    "scripts/external_sentiment_test_support.py": "dc8e6555ff7851ecb2ef81e479d4406b5312507585e98b86d294265b9bd4cd17",
+    "src/reviewguard/training/baseline.py": "fb3e1f93f661f9aeb40b8f1e96df1aacd870945dc49a1515051e2d0900baaa90",
+    "src/reviewguard/training/metrics.py": "52afa186daa74f493b48dabb24023d11f7ba64964b3befb2c528d63d14beae1c"
+  },
+  "datasets": {
+    "kazsandra_market": {
+      "balanced_classes": false,
+      "class_support": {
+        "negative": 1344,
+        "neutral": 848,
+        "positive": 20308
+      },
+      "distinct_groups": null,
+      "expansion": {
+        "added_class_support": {
+          "negative": 0,
+          "neutral": 0,
+          "positive": 15000
+        },
+        "added_rows": 15000,
+        "preserved_previous_rows": 7500,
+        "previous_test_input": "data/processed/external_tests/kazsandra_market_test_7500.jsonl",
+        "previous_test_sha256": "ff90ff0677b7bdad940ca6263e13ba757bd847120dc29a1152374e24b6e8de3a"
+      },
+      "group_kind": null,
+      "label_basis": "original review stars, recovered as encoded score-classification label + 1",
+      "metrics": {
+        "v1": {
+          "accuracy": 0.7781777777777777,
+          "confusion_matrix": [
+            [
+              127,
+              74,
+              1143
+            ],
+            [
+              75,
+              39,
+              734
+            ],
+            [
+              2001,
+              964,
+              17343
+            ]
+          ],
+          "macro_f1": 0.32987794845384033,
+          "per_class": {
+            "negative": {
+              "f1-score": 0.07160981110797858,
+              "precision": 0.05764866091693146,
+              "recall": 0.09449404761904762,
+              "support": 1344.0
+            },
+            "neutral": {
+              "f1-score": 0.04051948051948052,
+              "precision": 0.036211699164345405,
+              "recall": 0.045990566037735846,
+              "support": 848.0
+            },
+            "positive": {
+              "f1-score": 0.8775045537340619,
+              "precision": 0.9023413111342352,
+              "recall": 0.853998424266299,
+              "support": 20308.0
+            }
+          },
+          "per_label_support": {
+            "negative": 1344,
+            "neutral": 848,
+            "positive": 20308
+          },
+          "precision_macro": 0.332067223738504,
+          "recall_macro": 0.33149434597436084,
+          "support": 22500,
+          "supported_label_macro_f1": 0.32987794845384033,
+          "supported_labels": [
+            "negative",
+            "neutral",
+            "positive"
+          ],
+          "test_texts_without_tfidf_features": 15523,
+          "weighted_f1": 0.7978207370151544
+        },
+        "v2": {
+          "accuracy": 0.7560444444444444,
+          "confusion_matrix": [
+            [
+              109,
+              135,
+              1100
+            ],
+            [
+              59,
+              92,
+              697
+            ],
+            [
+              1798,
+              1700,
+              16810
+            ]
+          ],
+          "macro_f1": 0.33203384969824573,
+          "per_class": {
+            "negative": {
+              "f1-score": 0.06586102719033232,
+              "precision": 0.055442522889114956,
+              "recall": 0.08110119047619048,
+              "support": 1344.0
+            },
+            "neutral": {
+              "f1-score": 0.06630630630630631,
+              "precision": 0.04774260508562533,
+              "recall": 0.10849056603773585,
+              "support": 848.0
+            },
+            "positive": {
+              "f1-score": 0.8639342155980985,
+              "precision": 0.9034234427903477,
+              "recall": 0.8277526098089423,
+              "support": 20308.0
+            }
+          },
+          "per_label_support": {
+            "negative": 1344,
+            "neutral": 848,
+            "positive": 20308
+          },
+          "precision_macro": 0.33553619025502934,
+          "recall_macro": 0.3391147887742895,
+          "support": 22500,
+          "supported_label_macro_f1": 0.33203384969824573,
+          "supported_labels": [
+            "negative",
+            "neutral",
+            "positive"
+          ],
+          "test_texts_without_tfidf_features": 15521,
+          "weighted_f1": 0.7862009341625662
+        }
+      },
+      "paired_bootstrap": {
+        "comparison": "v2_minus_v1",
+        "interval": "95% paired percentile interval, stratified by true class",
+        "metrics": {
+          "macro_f1": {
+            "estimate": 0.0021559012444054004,
+            "lower": -0.001981222240413462,
+            "upper": 0.006287250391815235
+          },
+          "neutral_recall": {
+            "estimate": 0.0625,
+            "lower": 0.045990566037735846,
+            "upper": 0.07900943396226415
+          }
+        },
+        "resamples": 2000,
+        "resampling_unit": "unique_normalized_text",
+        "seed": 20261125
+      },
+      "selection_seed": 42,
+      "test_input": "data/processed/external_tests/kazsandra_market_test_22500.jsonl",
+      "test_manifest": "reports/external-tests/kazsandra_market_22500_manifest.json",
+      "test_manifest_sha256": "2a86520dde9506aa5fba61b543ba73a1cf25064a7826ff03271b6ba7ec671c54",
+      "test_rows": 22500,
+      "test_sha256": "7145cdd68b4ac05c3bc1cc5097becf5f73535ba0b7db7f6fc69996bfb195f0e0"
+    },
+    "yandex_geo": {
+      "balanced_classes": true,
+      "class_support": {
+        "negative": 7500,
+        "neutral": 7500,
+        "positive": 7500
+      },
+      "distinct_groups": 22500,
+      "expansion": {
+        "added_class_support": {
+          "negative": 5000,
+          "neutral": 5000,
+          "positive": 5000
+        },
+        "added_rows": 15000,
+        "preserved_previous_rows": 7500,
+        "previous_test_input": "data/processed/external_tests/yandex_geo_test_7500.jsonl",
+        "previous_test_sha256": "a9b7300dc10d899e5387a816ea8c85375c345e551da8ce4fd2e90a7b5abda280"
+      },
+      "group_kind": "organization",
+      "label_basis": "rating-derived weak labels: 1-2 negative, 3 neutral, 4-5 positive",
+      "metrics": {
+        "v1": {
+          "accuracy": 0.6579555555555555,
+          "confusion_matrix": [
+            [
+              4721,
+              2083,
+              696
+            ],
+            [
+              2088,
+              3333,
+              2079
+            ],
+            [
+              247,
+              503,
+              6750
+            ]
+          ],
+          "macro_f1": 0.6461256952875564,
+          "per_class": {
+            "negative": {
+              "f1-score": 0.6486672162682056,
+              "precision": 0.6690759637188208,
+              "recall": 0.6294666666666666,
+              "support": 7500.0
+            },
+            "neutral": {
+              "f1-score": 0.4967583277442432,
+              "precision": 0.5631018753167765,
+              "recall": 0.4444,
+              "support": 7500.0
+            },
+            "positive": {
+              "f1-score": 0.7929515418502202,
+              "precision": 0.7086614173228346,
+              "recall": 0.9,
+              "support": 7500.0
+            }
+          },
+          "per_label_support": {
+            "negative": 7500,
+            "neutral": 7500,
+            "positive": 7500
+          },
+          "precision_macro": 0.6469464187861439,
+          "recall_macro": 0.6579555555555555,
+          "support": 22500,
+          "supported_label_macro_f1": 0.6461256952875564,
+          "supported_labels": [
+            "negative",
+            "neutral",
+            "positive"
+          ],
+          "test_texts_without_tfidf_features": 2,
+          "weighted_f1": 0.6461256952875564
+        },
+        "v2": {
+          "accuracy": 0.6626666666666666,
+          "confusion_matrix": [
+            [
+              4957,
+              1907,
+              636
+            ],
+            [
+              2270,
+              3251,
+              1979
+            ],
+            [
+              278,
+              520,
+              6702
+            ]
+          ],
+          "macro_f1": 0.650387262304225,
+          "per_class": {
+            "negative": {
+              "f1-score": 0.6607130956347884,
+              "precision": 0.6604930046635576,
+              "recall": 0.6609333333333334,
+              "support": 7500.0
+            },
+            "neutral": {
+              "f1-score": 0.49339808772196087,
+              "precision": 0.5725607608312786,
+              "recall": 0.43346666666666667,
+              "support": 7500.0
+            },
+            "positive": {
+              "f1-score": 0.7970506035559255,
+              "precision": 0.7193302565203392,
+              "recall": 0.8936,
+              "support": 7500.0
+            }
+          },
+          "per_label_support": {
+            "negative": 7500,
+            "neutral": 7500,
+            "positive": 7500
+          },
+          "precision_macro": 0.6507946740050585,
+          "recall_macro": 0.6626666666666666,
+          "support": 22500,
+          "supported_label_macro_f1": 0.650387262304225,
+          "supported_labels": [
+            "negative",
+            "neutral",
+            "positive"
+          ],
+          "test_texts_without_tfidf_features": 2,
+          "weighted_f1": 0.650387262304225
+        }
+      },
+      "paired_bootstrap": {
+        "comparison": "v2_minus_v1",
+        "interval": "95% paired percentile interval, stratified by true class",
+        "metrics": {
+          "macro_f1": {
+            "estimate": 0.004261567016668577,
+            "lower": 4.4791743470293303e-05,
+            "upper": 0.008135771331207175
+          },
+          "neutral_recall": {
+            "estimate": -0.01093333333333335,
+            "lower": -0.019333333333333313,
+            "upper": -0.003063333333333347
+          }
+        },
+        "resamples": 2000,
+        "resampling_unit": "organization",
+        "seed": 20261125
+      },
+      "selection_seed": 42,
+      "test_input": "data/processed/external_tests/yandex_geo_test_22500.jsonl",
+      "test_manifest": "reports/external-tests/yandex_geo_22500_manifest.json",
+      "test_manifest_sha256": "42084e6183b348c9fba4f3e7c0070849a7a1362f8a3328a312c6e44df5d5f663",
+      "test_rows": 22500,
+      "test_sha256": "8d02ece8241a8d9db9354a92be233f08f39aa9abc058bbff3e0ca1829dee7492"
+    }
+  },
+  "environment": {
+    "numpy": "2.4.2",
+    "platform": "macOS-26.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.2",
+    "scikit_learn": "1.8.0",
+    "scipy": "1.17.0",
+    "thread_limit": 1
+  },
+  "scope": "Two identical TF-IDF plus logistic regression training procedures fitted to the complete original and repaired snapshots. Each is evaluated on the same frozen test within each dataset at its recorded class mix. The comparison changes parsing and quota sampling together. Ratings define the target; estimates are conditional on these tests and two fitted models.",
+  "screening": {
+    "cross_dataset_exact_normalized_overlap": 0,
+    "reference_file_sha256": {
+      "data/processed/joint_reviews.article20k.jsonl": "6c73690a618f59b4d8708f1813506e52c1f95e6b09bfd9accf41e685662e90a7",
+      "data/processed/joint_reviews.article30k.jsonl": "a296cf7bb8cb0dbb3eebd8a0cc9c478422e9f5959836bc4d20915f9f81c9c5fc",
+      "data/processed/joint_reviews.article30k.v2.jsonl": "9467a71a8f3eb0909a13bc4d2f2a28e19e35b323e5686129454f4f887d3d87d1",
+      "data/processed/joint_reviews.article30k.v2.matched-both-labels.jsonl": "35cb5b1e53912d671cb0c9f7b10332882ada68e72c8e10b0a951935fba2b21fa",
+      "data/processed/joint_reviews.article80k.candidate.jsonl": "d730951345508e53031a4069dbf1e988983fd8903f6e453692e1ed112ac9d9ec",
+      "data/processed/joint_reviews.balanced6k.jsonl": "67c52e97141488c6d5eb4fb2f74837bdd5fcf8dc26f1dbcf7c73e488367ec719",
+      "data/processed/joint_reviews.current.jsonl": "5ea278a3f8e1a44c67c0684e00902cb14aed1c57542cc42584659e902ba35121",
+      "data/processed/joint_reviews.maide7k.jsonl": "1ea8c1b7fcb40b3edd5ee4582b6ed9997385c14445d8502649cad289951b6f6d",
+      "data/processed/joint_reviews.pilot.jsonl": "eb34be692d0055f260262f7aa221fdc1c4087bf7f89c7adf4a3f8da865096e38",
+      "data/processed/joint_reviews.pilot1k.jsonl": "ba75644e212b927f971dc76e4f34300139fc99058d9c1891d97f93015f13cf12",
+      "data/processed/learning_curves/joint_reviews.article20k.1000.jsonl": "861afb6c13f0e01246fbca557c6adf02091ab7b2ff8c76165d9ea0e199840077",
+      "data/processed/learning_curves/joint_reviews.article20k.2000.jsonl": "42c319cbbbe2d1cb2fea40f13a638735e4ef0aff971424d30988210295931f1a",
+      "data/processed/learning_curves/joint_reviews.article20k.500.jsonl": "cde58f7201aa21fa700f5a4ae42e48b577bff3451947787490dc4457b88d52d2",
+      "data/processed/learning_curves/joint_reviews.article20k.5000.jsonl": "038ed650accdcaa5f789daef2d6390468f4e5454e5f71f4e285e598a9336459c",
+      "data/processed/rureviews.jsonl": "b13411df9ea30100bb7afbc4a45862d92b06d4bbae310836add46a9a702a98fc",
+      "data/processed/rureviews.v2.jsonl": "1655cbf6cb8a24ea891a61d8d992bb34b035671d376f0d551ec6f579cfce6ad3"
+    },
+    "test_containment_matches_with_reference": 0,
+    "test_exact_normalized_overlap_with_reference": 0
+  },
+  "sentiment_labels_order": [
+    "negative",
+    "neutral",
+    "positive"
+  ],
+  "test_size_per_dataset": 22500,
+  "training": {
+    "v1": {
+      "class_support": {
+        "negative": 7103,
+        "neutral": 2030,
+        "positive": 20867
+      },
+      "input": "data/processed/joint_reviews.article30k.jsonl",
+      "records": 30000,
+      "sha256": "a296cf7bb8cb0dbb3eebd8a0cc9c478422e9f5959836bc4d20915f9f81c9c5fc"
+    },
+    "v2": {
+      "class_support": {
+        "negative": 6646,
+        "neutral": 3032,
+        "positive": 20322
+      },
+      "input": "data/processed/joint_reviews.article30k.v2.jsonl",
+      "records": 30000,
+      "sha256": "9467a71a8f3eb0909a13bc4d2f2a28e19e35b323e5686129454f4f887d3d87d1"
+    }
+  }
+}

@@ -1,0 +1,118 @@
+{
+  "kind": "group_heldout_split_audit",
+  "schema_version": 1,
+  "algorithm": "source-scoped entity groups + exact-normalized-text connected components; GroupShuffleSplit 10% test then 1/9 validation from remainder",
+  "group_field": "product_id",
+  "random_state": 42,
+  "input_records": 7000,
+  "retained_records": 7000,
+  "excluded_missing_group_records": 0,
+  "excluded_missing_group_by_source": {},
+  "independent_components": 1054,
+  "split_sizes": {
+    "train": 5683,
+    "valid": 602,
+    "test": 715
+  },
+  "split_component_counts": {
+    "train": 842,
+    "valid": 106,
+    "test": 106
+  },
+  "entity_group_size_summary": {
+    "train": {
+      "unique_group_ids": 842,
+      "min": 1,
+      "median": 3.0,
+      "p90": 17.0,
+      "max": 59
+    },
+    "valid": {
+      "unique_group_ids": 106,
+      "min": 1,
+      "median": 2.0,
+      "p90": 11.5,
+      "max": 49
+    },
+    "test": {
+      "unique_group_ids": 106,
+      "min": 1,
+      "median": 3.0,
+      "p90": 17.0,
+      "max": 37
+    }
+  },
+  "source_counts": {
+    "train": {
+      "maide_up": 5683
+    },
+    "valid": {
+      "maide_up": 602
+    },
+    "test": {
+      "maide_up": 715
+    }
+  },
+  "entity_overlap_counts": {
+    "train/valid": 0,
+    "train/test": 0,
+    "valid/test": 0
+  },
+  "normalized_text_overlap_counts": {
+    "train/valid": 0,
+    "train/test": 0,
+    "valid/test": 0
+  },
+  "component_overlap_counts": {
+    "train/valid": 0,
+    "train/test": 0,
+    "valid/test": 0
+  },
+  "no_entity_overlap": true,
+  "no_normalized_text_overlap": true,
+  "no_component_overlap": true,
+  "class_counts": {
+    "train": {
+      "sentiment_label": {
+        "negative": 2855,
+        "positive": 2828
+      },
+      "authenticity_label": {
+        "authentic": 2860,
+        "fake": 2823
+      }
+    },
+    "valid": {
+      "sentiment_label": {
+        "negative": 284,
+        "positive": 318
+      },
+      "authenticity_label": {
+        "authentic": 285,
+        "fake": 317
+      }
+    },
+    "test": {
+      "sentiment_label": {
+        "negative": 383,
+        "positive": 332
+      },
+      "authenticity_label": {
+        "authentic": 355,
+        "fake": 360
+      }
+    }
+  },
+  "input_path": "/Users/diaskazikhanov/Desktop/aitu/nirm/data/processed/joint_reviews.article30k.v2.matched-both-labels.jsonl",
+  "input_sha256": "35cb5b1e53912d671cb0c9f7b10332882ada68e72c8e10b0a951935fba2b21fa",
+  "outputs": {
+    "train": "train.jsonl",
+    "valid": "valid.jsonl",
+    "test": "test.jsonl"
+  },
+  "output_sha256": {
+    "train": "84a93292f5dd62eb63fa2646e042b76e215958564c64cd19e0fc392680091503",
+    "valid": "94a310f137c31b54e22a78fb72f10a582016411669ba38a039d69ea46c1f0757",
+    "test": "2add550b413a4df4e79000348ae7dfd87e4ffc2639f6c5e7f6a9c17706d9b01c"
+  }
+}

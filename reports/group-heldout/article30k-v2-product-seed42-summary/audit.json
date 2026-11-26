@@ -1,0 +1,132 @@
+{
+  "kind": "group_heldout_split_audit",
+  "schema_version": 1,
+  "algorithm": "source-scoped entity groups + exact-normalized-text connected components; GroupShuffleSplit 10% test then 1/9 validation from remainder",
+  "group_field": "product_id",
+  "random_state": 42,
+  "input_records": 30000,
+  "retained_records": 27000,
+  "excluded_missing_group_records": 3000,
+  "excluded_missing_group_by_source": {
+    "rureviews": 3000
+  },
+  "independent_components": 11131,
+  "split_sizes": {
+    "train": 20987,
+    "valid": 2580,
+    "test": 3433
+  },
+  "split_component_counts": {
+    "train": 8904,
+    "valid": 1113,
+    "test": 1114
+  },
+  "entity_group_size_summary": {
+    "train": {
+      "unique_group_ids": 9227,
+      "min": 1,
+      "median": 1.0,
+      "p90": 4.0,
+      "max": 59
+    },
+    "valid": {
+      "unique_group_ids": 1126,
+      "min": 1,
+      "median": 1.0,
+      "p90": 4.0,
+      "max": 44
+    },
+    "test": {
+      "unique_group_ids": 1264,
+      "min": 1,
+      "median": 1.0,
+      "p90": 4.0,
+      "max": 59
+    }
+  },
+  "source_counts": {
+    "train": {
+      "maide_up": 5499,
+      "perekrestok": 7551,
+      "wildberries": 7937
+    },
+    "valid": {
+      "maide_up": 683,
+      "perekrestok": 847,
+      "wildberries": 1050
+    },
+    "test": {
+      "maide_up": 818,
+      "perekrestok": 1602,
+      "wildberries": 1013
+    }
+  },
+  "entity_overlap_counts": {
+    "train/valid": 0,
+    "train/test": 0,
+    "valid/test": 0
+  },
+  "normalized_text_overlap_counts": {
+    "train/valid": 0,
+    "train/test": 0,
+    "valid/test": 0
+  },
+  "component_overlap_counts": {
+    "train/valid": 0,
+    "train/test": 0,
+    "valid/test": 0
+  },
+  "no_entity_overlap": true,
+  "no_normalized_text_overlap": true,
+  "no_component_overlap": true,
+  "class_counts": {
+    "train": {
+      "sentiment_label": {
+        "negative": 4421,
+        "neutral": 1584,
+        "positive": 14982
+      },
+      "authenticity_label": {
+        "authentic": 2757,
+        "fake": 2742,
+        "unlabeled": 15488
+      }
+    },
+    "valid": {
+      "sentiment_label": {
+        "negative": 581,
+        "neutral": 176,
+        "positive": 1823
+      },
+      "authenticity_label": {
+        "authentic": 321,
+        "fake": 362,
+        "unlabeled": 1897
+      }
+    },
+    "test": {
+      "sentiment_label": {
+        "negative": 618,
+        "neutral": 268,
+        "positive": 2547
+      },
+      "authenticity_label": {
+        "authentic": 422,
+        "fake": 396,
+        "unlabeled": 2615
+      }
+    }
+  },
+  "input_path": "/Users/diaskazikhanov/Desktop/aitu/nirm/data/processed/joint_reviews.article30k.v2.jsonl",
+  "input_sha256": "9467a71a8f3eb0909a13bc4d2f2a28e19e35b323e5686129454f4f887d3d87d1",
+  "outputs": {
+    "train": "train.jsonl",
+    "valid": "valid.jsonl",
+    "test": "test.jsonl"
+  },
+  "output_sha256": {
+    "train": "5354f5968d9d703e18097f303bc2965692db6ba6b3133ed835a48d8b0442f8e9",
+    "valid": "4950155627fda778837974059b924cf09236686e174ea19575f3d38c2faf4e0b",
+    "test": "7e79b69138a15193873f9d37551331460b544771e5857d31eddcd3808b0637e8"
+  }
+}
