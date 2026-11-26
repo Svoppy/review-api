@@ -149,6 +149,13 @@ def build_arg_parser() -> argparse.ArgumentParser:
         default=None,
         help="Per-source quota in the form source:field:value=count.",
     )
+    parser.add_argument(
+        "--source-input",
+        action="append",
+        default=None,
+        metavar="SOURCE=PATH",
+        help="Override a unified source input path; may be supplied more than once.",
+    )
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--train-size", type=float, default=0.8)
     parser.add_argument("--valid-size", type=float, default=0.1)
@@ -164,6 +171,20 @@ def main(argv: list[str] | None = None) -> int:
         source: DEFAULT_SOURCE_INPUTS[source]
         for source in source_targets
     }
+    for raw_value in args.source_input or []:
+        source, separator, raw_path = raw_value.partition("=")
+        if not separator or not source or not raw_path:
+            raise ValueError("Source input must use the form source=path.")
+        if source not in DEFAULT_SOURCE_INPUTS:
+            supported_sources = ", ".join(sorted(DEFAULT_SOURCE_INPUTS))
+            raise ValueError(
+                f"Unknown source {source!r} in --source-input; supported sources: {supported_sources}."
+            )
+        if source not in source_targets:
+            raise ValueError(
+                f"Source {source!r} has an input override but no --source-target was configured."
+            )
+        source_inputs[source] = Path(raw_path)
     source_records = load_sources(source_inputs)
 
     merged: list[dict[str, Any]] = []

@@ -29,6 +29,33 @@ def test_compute_classification_metrics_returns_expected_summary() -> None:
     ]
 
 
+def test_supported_label_macro_f1_excludes_classes_absent_from_true_labels() -> None:
+    metrics = compute_classification_metrics(
+        ["negative", "positive"],
+        ["negative", "positive"],
+        labels=["negative", "neutral", "positive"],
+    )
+
+    assert metrics.macro_f1 == pytest.approx(2 / 3)
+    assert metrics.supported_labels == ["negative", "positive"]
+    assert metrics.supported_label_macro_f1 == pytest.approx(1.0)
+    assert metrics.per_label_support == {"negative": 1, "neutral": 0, "positive": 1}
+    assert metrics.confusion_matrix == [[1, 0, 0], [0, 0, 0], [0, 0, 1]]
+
+
+def test_supported_label_macro_f1_counts_errors_predicted_as_unsupported_class() -> None:
+    metrics = compute_classification_metrics(
+        ["negative", "positive"],
+        ["neutral", "positive"],
+        labels=["negative", "neutral", "positive"],
+    )
+
+    assert metrics.supported_labels == ["negative", "positive"]
+    assert metrics.supported_label_macro_f1 == pytest.approx(0.5)
+    assert metrics.macro_f1 == pytest.approx(1 / 3)
+    assert metrics.confusion_matrix == [[0, 1, 0], [0, 0, 0], [0, 0, 1]]
+
+
 def test_compute_multitask_metrics_ignores_missing_labels() -> None:
     records = [
         {
@@ -145,6 +172,23 @@ def test_build_arg_parser_supports_single_task_command() -> None:
     assert args.random_state is None
     assert args.split_random_state is None
     assert args.train_random_state is None
+    assert args.skip_test_evaluation is False
+
+
+def test_build_arg_parser_supports_skip_test_evaluation_flag() -> None:
+    build_arg_parser = importlib.import_module("reviewguard.training.__main__").build_arg_parser
+    args = build_arg_parser().parse_args(
+        [
+            "multitask",
+            "--input",
+            "data/unified.jsonl",
+            "--export-dir",
+            "models/multitask",
+            "--skip-test-evaluation",
+        ]
+    )
+
+    assert args.skip_test_evaluation is True
 
 
 def test_single_task_config_prefers_cli_random_state_over_yaml() -> None:
@@ -162,6 +206,45 @@ def test_single_task_config_prefers_cli_random_state_over_yaml() -> None:
     )
 
     assert config.random_state == 23
+
+
+def test_single_task_config_reads_checkpoint_selection_policy() -> None:
+    module = importlib.import_module("reviewguard.training.__main__")
+    config = module._resolve_single_task_config(
+        {
+            "single_task": {"train": {"checkpoint_selection_policy": "last"}},
+        },
+        "sentiment",
+        train_random_state=11,
+    )
+
+    assert config.checkpoint_selection_policy == "last"
+
+
+def test_single_task_config_reads_matched_architecture_controls() -> None:
+    module = importlib.import_module("reviewguard.training.__main__")
+    config = module._resolve_single_task_config(
+        {
+            "model_name": "FacebookAI/xlm-roberta-base",
+            "model_revision": "revision-sha",
+            "max_length": 192,
+            "dropout": 0.1,
+            "pooling": "cls",
+            "head_type": "mlp",
+            "single_task": {
+                "model_architecture": "shared_encoder",
+                "loss_weight": 0.5,
+            },
+        },
+        "authenticity",
+        train_random_state=11,
+    )
+
+    assert config.model_architecture == "shared_encoder"
+    assert config.loss_weight == 0.5
+    assert config.pooling == "cls"
+    assert config.head_type == "mlp"
+    assert config.model_revision == "revision-sha"
 
 
 def test_single_task_config_uses_yaml_random_state_when_cli_missing() -> None:
@@ -497,6 +580,10 @@ def test_multitask_trainer_seeds_before_model_initialization(monkeypatch) -> Non
     )
 
     class DummyModel:
+        encoder = multitask.torch.nn.Identity()
+        sentiment_head = multitask.torch.nn.Linear(1, 1)
+        authenticity_head = multitask.torch.nn.Linear(1, 1)
+
         def to(self, device):
             events.append(("model_to", str(device)))
 
