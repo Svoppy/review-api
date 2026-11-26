@@ -97,7 +97,15 @@ class ReviewAnalyzer:
         input_summary = report.get("input_summary", {})
         split_audit = report.get("split_audit", {})
         robustness = report.get("robustness", {})
-        warnings = list(split_audit.get("warnings", []))
+        warnings = [
+            (
+                "The current provenance target is MAiDE-up human-authored versus "
+                "AI-generated hotel-review text; it does not measure deceptive or "
+                "untruthful e-commerce reviews."
+            ),
+            "Model scores are uncalibrated research signals and should not drive moderation or penalties.",
+            *split_audit.get("warnings", []),
+        ]
         for task in ("sentiment", "authenticity"):
             warnings.extend(split_audit.get("tasks", {}).get(task, {}).get("warnings", []))
 

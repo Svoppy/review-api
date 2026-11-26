@@ -14,7 +14,13 @@ from reviewguard.data.audit import build_dataset_audit_report
 from reviewguard.training.baseline import BaselineConfig, ClassicalBaselineTrainer
 from reviewguard.training.export import write_json
 from reviewguard.training.metrics import label_field_for_task
+from reviewguard.training.prediction_artifacts import (
+    PREDICTION_ARTIFACT_FILENAMES,
+    skip_prediction_artifact,
+    write_prediction_artifact,
+)
 from reviewguard.training.runtime import require_accelerator, resolve_training_device
+from reviewguard.training.precomputed_splits import load_precomputed_splits
 from reviewguard.training.splits import split_unified_records
 from reviewguard.ml.datasets import AUTHENTICITY_LABELS, SENTIMENT_LABELS
 
@@ -54,6 +60,22 @@ def _add_shared_split_args(parser: argparse.ArgumentParser) -> None:
         type=int,
         default=None,
         help="Seed for model initialization, dataloader order, and other training-time randomness.",
+    )
+    parser.add_argument(
+        "--split-dir",
+        "--precomputed-splits",
+        dest="split_dir",
+        type=Path,
+        default=None,
+        help=(
+            "Opt in to validated train.jsonl/valid.jsonl/test.jsonl partitions and audit.json "
+            "instead of generating the legacy random split."
+        ),
+    )
+    parser.add_argument(
+        "--skip-test-evaluation",
+        action="store_true",
+        help="Train/export without computing metrics on the held-out test partition.",
     )
 
 
@@ -98,6 +120,48 @@ def _write_report(export_dir: Path, payload: dict) -> None:
     write_json(export_dir / "train_report.json", payload)
 
 
+def _training_device_report_fields(trainer: Any) -> dict[str, dict[str, str]]:
+    runtime_device = trainer.runtime_device
+    return {
+        "training_device": {
+            "requested": runtime_device.requested,
+            "effective": runtime_device.resolved,
+        }
+    }
+
+
+def _optimizer_step_report_fields(fit_summary: dict[str, Any]) -> dict[str, int]:
+    """Expose the planned schedule and actually completed steps at report level."""
+    return {
+        "planned_optimizer_steps": int(fit_summary["planned_optimizer_steps"]),
+        "completed_optimizer_steps": int(fit_summary["completed_optimizer_steps"]),
+    }
+
+
+def _persist_partition_predictions(
+    export_dir: str | Path,
+    *,
+    partition: str,
+    records: list[dict[str, Any]],
+    task_outputs: dict[str, dict[str, Any]] | None,
+    skip_evaluation: bool = False,
+) -> dict[str, Any] | None:
+    """Write a partition artifact or remove stale output when that partition was skipped."""
+    try:
+        filename = PREDICTION_ARTIFACT_FILENAMES[partition]
+    except KeyError as error:
+        raise ValueError(f"Unsupported prediction partition: {partition}") from error
+    path = Path(export_dir) / filename
+    if skip_evaluation:
+        skip_prediction_artifact(path)
+        return None
+    if not records:
+        return write_prediction_artifact(path, records, task_outputs or {})
+    if task_outputs is None:
+        raise ValueError(f"Predictions are required for evaluated partition {partition!r}.")
+    return write_prediction_artifact(path, records, task_outputs)
+
+
 def _collect_runtime_metadata() -> dict[str, Any]:
     package_versions: dict[str, str | None] = {}
     try:
@@ -131,6 +195,39 @@ def _hash_file(path: str | Path) -> str | None:
         for chunk in iter(lambda: handle.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _training_code_snapshot() -> dict[str, Any]:
+    project_root = Path(__file__).resolve().parents[3]
+    relative_paths = (
+        "src/reviewguard/training/__main__.py",
+        "src/reviewguard/training/multitask.py",
+        "src/reviewguard/training/single_task.py",
+        "src/reviewguard/training/single_task_config.py",
+        "src/reviewguard/training/checkpoint_policy.py",
+        "src/reviewguard/training/provenance.py",
+        "src/reviewguard/training/precomputed_splits.py",
+        "src/reviewguard/training/metrics.py",
+        "src/reviewguard/training/splits.py",
+        "src/reviewguard/training/runtime.py",
+        "src/reviewguard/training/export.py",
+        "src/reviewguard/training/prediction_artifacts.py",
+        "src/reviewguard/training/baseline.py",
+        "src/reviewguard/ml/modeling.py",
+        "src/reviewguard/ml/datasets.py",
+    )
+    digest = hashlib.sha256()
+    for relative_path in relative_paths:
+        file_path = project_root / relative_path
+        if not file_path.is_file():
+            raise FileNotFoundError(f"Training code snapshot file is missing: {file_path}")
+        digest.update(relative_path.encode("utf-8"))
+        digest.update(b"\0")
+        with file_path.open("rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        digest.update(b"\0")
+    return {"sha256": digest.hexdigest(), "files": list(relative_paths)}
 
 
 def _summarize_input_records(records: list[dict[str, Any]]) -> dict[str, Any]:
@@ -261,6 +358,17 @@ def _resolve_single_task_config(raw_config: dict, task: str, *, train_random_sta
             raw_config.get("model_name"),
             default=SingleTaskTrainingConfig.model_name,
         ),
+        model_revision=_pick_config_value(
+            task_cfg.get("model_revision"),
+            raw_config.get("model_revision"),
+            default=SingleTaskTrainingConfig.model_revision,
+        ),
+        model_architecture=_pick_config_value(
+            task_cfg.get("model_architecture"),
+            single_task_cfg.get("model_architecture"),
+            raw_config.get("model_architecture"),
+            default=SingleTaskTrainingConfig.model_architecture,
+        ),
         max_length=_pick_config_value(
             task_cfg.get("max_length"),
             raw_config.get("max_length"),
@@ -326,6 +434,23 @@ def _resolve_single_task_config(raw_config: dict, task: str, *, train_random_sta
             raw_config.get("dropout"),
             default=SingleTaskTrainingConfig.dropout,
         ),
+        pooling=_pick_config_value(
+            task_cfg.get("pooling"),
+            single_task_cfg.get("pooling"),
+            raw_config.get("pooling"),
+            default=SingleTaskTrainingConfig.pooling,
+        ),
+        head_type=_pick_config_value(
+            task_cfg.get("head_type"),
+            single_task_cfg.get("head_type"),
+            raw_config.get("head_type"),
+            default=SingleTaskTrainingConfig.head_type,
+        ),
+        loss_weight=_pick_config_value(
+            task_cfg.get("loss_weight"),
+            single_task_cfg.get("loss_weight"),
+            default=SingleTaskTrainingConfig.loss_weight,
+        ),
         class_weight_mode=_pick_config_value(
             task_cfg.get("class_weight_mode"),
             single_task_train_cfg.get("class_weight_mode"),
@@ -337,6 +462,12 @@ def _resolve_single_task_config(raw_config: dict, task: str, *, train_random_sta
             single_task_train_cfg.get("early_stopping_patience"),
             shared_train_cfg.get("early_stopping_patience"),
             default=SingleTaskTrainingConfig.early_stopping_patience,
+        ),
+        checkpoint_selection_policy=_pick_config_value(
+            task_cfg.get("checkpoint_selection_policy"),
+            single_task_train_cfg.get("checkpoint_selection_policy"),
+            shared_train_cfg.get("checkpoint_selection_policy"),
+            default=SingleTaskTrainingConfig.checkpoint_selection_policy,
         ),
         device=_pick_config_value(
             task_cfg.get("device"),
@@ -404,6 +535,42 @@ def _split_audit(
     )
 
 
+def _resolve_data_split(
+    args: argparse.Namespace,
+    records: list[dict[str, Any]],
+    requested_seed: int,
+) -> tuple[dict[str, list[dict[str, Any]]], int, dict[str, Any] | None]:
+    if args.split_dir is None:
+        return (
+            split_unified_records(
+                records,
+                train_size=args.train_size,
+                valid_size=args.valid_size,
+                test_size=args.test_size,
+                random_state=requested_seed,
+            ),
+            requested_seed,
+            None,
+        )
+
+    split, provenance = load_precomputed_splits(
+        split_dir=args.split_dir,
+        input_path=args.input_path,
+        input_records=records,
+    )
+    manifest_seed = provenance.get("split_seed")
+    if manifest_seed is None:
+        raise ValueError("Precomputed split manifest does not include random_state.")
+    if requested_seed != int(manifest_seed):
+        raise ValueError(
+            "Resolved split seed conflicts with the precomputed manifest; specify a matching "
+            "--split-random-state (and avoid a conflicting config/default)."
+        )
+    # When splits are precomputed, the manifest seed is the source of truth;
+    # training-time randomness remains controlled by --train-random-state.
+    return split, int(manifest_seed), provenance
+
+
 def _task_predictions_for_records(
     records: list[dict[str, Any]],
     *,
@@ -432,12 +599,10 @@ def run_baseline(args: argparse.Namespace) -> int:
         args.train_random_state,
         args.random_state,
     )
-    split = split_unified_records(
+    split, split_random_state, split_provenance = _resolve_data_split(
+        args,
         records,
-        train_size=args.train_size,
-        valid_size=args.valid_size,
-        test_size=args.test_size,
-        random_state=split_random_state,
+        split_random_state,
     )
     split_audit = _split_audit(
         records,
@@ -448,7 +613,28 @@ def run_baseline(args: argparse.Namespace) -> int:
     trainer = ClassicalBaselineTrainer(BaselineConfig(random_state=train_random_state))
     trainer.fit(split["train"])
     export_dir = trainer.export(args.export_dir)
-    test_predictions = trainer.predict(split["test"]) if split["test"] else {"sentiment": None, "authenticity": None}
+    test_predictions = (
+        trainer.predict(split["test"])
+        if split["test"] and not args.skip_test_evaluation
+        else {"sentiment": None, "authenticity": None}
+    )
+    validation_prediction_artifact = _persist_partition_predictions(
+        export_dir,
+        partition="validation",
+        records=split["valid"],
+        task_outputs=(trainer.predict_probabilities(split["valid"]) if split["valid"] else {}),
+    )
+    test_prediction_artifact = _persist_partition_predictions(
+        export_dir,
+        partition="test",
+        records=split["test"],
+        task_outputs=(
+            trainer.predict_probabilities(split["test"])
+            if split["test"] and not args.skip_test_evaluation
+            else None
+        ),
+        skip_evaluation=args.skip_test_evaluation,
+    )
 
     report = {
         "trainer": "baseline",
@@ -461,9 +647,19 @@ def run_baseline(args: argparse.Namespace) -> int:
         "train_random_state": train_random_state,
         "split_sizes": {name: len(rows) for name, rows in split.items()},
         "split_audit": split_audit,
+        **({"split_provenance": split_provenance} if split_provenance else {}),
         "analysis_protocol": analysis_protocol,
         "validation_metrics": trainer.evaluate(split["valid"]) if split["valid"] else {},
-        "test_metrics": trainer.evaluate(split["test"]) if split["test"] else {},
+        "test_metrics": (
+            trainer.evaluate(split["test"])
+            if split["test"] and not args.skip_test_evaluation
+            else {}
+        ),
+        "test_evaluation_skipped": args.skip_test_evaluation,
+        "prediction_artifacts": {
+            "validation": validation_prediction_artifact,
+            "test": test_prediction_artifact,
+        },
         "robustness": (
             build_multitask_robustness_report(
                 split["test"],
@@ -474,7 +670,7 @@ def run_baseline(args: argparse.Namespace) -> int:
                 slice_fields=analysis_protocol["robustness_slice_fields"],
                 min_support=analysis_protocol["robustness_min_support"],
             )
-            if split["test"]
+            if split["test"] and not args.skip_test_evaluation
             else {}
         ),
     }
@@ -504,12 +700,10 @@ def run_single_task(args: argparse.Namespace) -> int:
         raw_config,
         task=args.task,
     )
-    split = split_unified_records(
+    split, split_random_state, split_provenance = _resolve_data_split(
+        args,
         records,
-        train_size=args.train_size,
-        valid_size=args.valid_size,
-        test_size=args.test_size,
-        random_state=split_random_state,
+        split_random_state,
     )
     split_audit = _split_audit(
         records,
@@ -526,20 +720,65 @@ def run_single_task(args: argparse.Namespace) -> int:
     trainer = SingleTaskTransformerTrainer(replace(trainer_config, device=execution_device))
     fit_summary = trainer.fit(split["train"], valid_records=split["valid"] or None)
     export_dir = trainer.export(args.export_dir)
-    test_predictions = trainer.predict(labeled_records_for_task(split["test"], args.task)) if split["test"] else []
+    test_predictions = (
+        trainer.predict(labeled_records_for_task(split["test"], args.task))
+        if split["test"] and not args.skip_test_evaluation
+        else []
+    )
     aligned_predictions = (
         _task_predictions_for_records(
             split["test"],
             task=args.task,
             predictions=test_predictions,
         )
-        if split["test"]
+        if split["test"] and not args.skip_test_evaluation
         else None
+    )
+    validation_prediction_artifact = _persist_partition_predictions(
+        export_dir,
+        partition="validation",
+        records=split["valid"],
+        task_outputs=(
+            {
+                args.task: {
+                    "labels": trainer.labels,
+                    "probabilities": trainer.predict_probabilities(split["valid"]),
+                }
+            }
+            if split["valid"] and labeled_records_for_task(split["valid"], args.task)
+            else {}
+        ),
+    )
+    test_prediction_artifact = _persist_partition_predictions(
+        export_dir,
+        partition="test",
+        records=split["test"],
+        task_outputs=(
+            {
+                args.task: {
+                    "labels": trainer.labels,
+                    "probabilities": trainer.predict_probabilities(split["test"]),
+                }
+            }
+            if (
+                split["test"]
+                and not args.skip_test_evaluation
+                and labeled_records_for_task(split["test"], args.task)
+            )
+            else None
+        ),
+        skip_evaluation=args.skip_test_evaluation,
     )
 
     report = {
         "trainer": "single_task_transformer",
         "task": args.task,
+        "model_name": trainer_config.model_name,
+        "model_revision": trainer_config.model_revision,
+        "config_path": str(Path(args.config_path).resolve()),
+        "config_sha256": _hash_file(args.config_path),
+        "training_code_snapshot": _training_code_snapshot(),
+        **_training_device_report_fields(trainer),
         "input_path": str(args.input_path),
         "input_sha256": _hash_file(args.input_path),
         "input_summary": _summarize_input_records(records),
@@ -549,13 +788,24 @@ def run_single_task(args: argparse.Namespace) -> int:
         "train_random_state": train_random_state,
         "split_sizes": {name: len(rows) for name, rows in split.items()},
         "split_audit": split_audit,
+        **({"split_provenance": split_provenance} if split_provenance else {}),
         "labeled_split_sizes": {
             name: len(labeled_records_for_task(rows, args.task)) for name, rows in split.items()
         },
         "analysis_protocol": analysis_protocol,
         "fit_summary": fit_summary,
+        **_optimizer_step_report_fields(fit_summary),
         "validation_metrics": trainer.evaluate(split["valid"]) if split["valid"] else {},
-        "test_metrics": trainer.evaluate(split["test"]) if split["test"] else {},
+        "test_metrics": (
+            trainer.evaluate(split["test"])
+            if split["test"] and not args.skip_test_evaluation
+            else {}
+        ),
+        "test_evaluation_skipped": args.skip_test_evaluation,
+        "prediction_artifacts": {
+            "validation": validation_prediction_artifact,
+            "test": test_prediction_artifact,
+        },
         "robustness": (
             build_multitask_robustness_report(
                 split["test"],
@@ -566,7 +816,7 @@ def run_single_task(args: argparse.Namespace) -> int:
                 slice_fields=analysis_protocol["robustness_slice_fields"],
                 min_support=analysis_protocol["robustness_min_support"],
             )
-            if split["test"]
+            if split["test"] and not args.skip_test_evaluation
             else {}
         ),
     }
@@ -591,12 +841,10 @@ def run_multitask(args: argparse.Namespace) -> int:
         args.random_state,
         raw_config,
     )
-    split = split_unified_records(
+    split, split_random_state, split_provenance = _resolve_data_split(
+        args,
         records,
-        train_size=args.train_size,
-        valid_size=args.valid_size,
-        test_size=args.test_size,
-        random_state=split_random_state,
+        split_random_state,
     )
     split_audit = _split_audit(
         records,
@@ -609,6 +857,7 @@ def run_multitask(args: argparse.Namespace) -> int:
     loss_weights = raw_config.get("loss_weights", {})
     config = MultitaskTrainingConfig(
         model_name=raw_config.get("model_name", MultitaskTrainingConfig.model_name),
+        model_revision=raw_config.get("model_revision", MultitaskTrainingConfig.model_revision),
         max_length=raw_config.get("max_length", MultitaskTrainingConfig.max_length),
         batch_size=train_cfg.get("batch_size", MultitaskTrainingConfig.batch_size),
         learning_rate=train_cfg.get("learning_rate", MultitaskTrainingConfig.learning_rate),
@@ -648,6 +897,10 @@ def run_multitask(args: argparse.Namespace) -> int:
             "early_stopping_patience",
             MultitaskTrainingConfig.early_stopping_patience,
         ),
+        checkpoint_selection_policy=train_cfg.get(
+            "checkpoint_selection_policy",
+            MultitaskTrainingConfig.checkpoint_selection_policy,
+        ),
         device=execution_device,
         random_state=train_random_state,
     )
@@ -655,10 +908,50 @@ def run_multitask(args: argparse.Namespace) -> int:
     trainer = MultitaskTrainingScaffold(config)
     fit_summary = trainer.fit(split["train"], valid_records=split["valid"] or None)
     export_dir = trainer.export(args.export_dir)
-    test_predictions = trainer.predict(split["test"]) if split["test"] else {"sentiment": [], "authenticity": []}
+    test_predictions = (
+        trainer.predict(split["test"])
+        if split["test"] and not args.skip_test_evaluation
+        else {"sentiment": [], "authenticity": []}
+    )
+    def multitask_prediction_outputs(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+        probabilities = trainer.predict_probabilities(rows)
+        return {
+            "sentiment": {
+                "labels": SENTIMENT_LABELS,
+                "probabilities": probabilities["sentiment"],
+            },
+            "authenticity": {
+                "labels": AUTHENTICITY_LABELS,
+                "probabilities": probabilities["authenticity"],
+            },
+        }
+
+    validation_prediction_artifact = _persist_partition_predictions(
+        export_dir,
+        partition="validation",
+        records=split["valid"],
+        task_outputs=(multitask_prediction_outputs(split["valid"]) if split["valid"] else {}),
+    )
+    test_prediction_artifact = _persist_partition_predictions(
+        export_dir,
+        partition="test",
+        records=split["test"],
+        task_outputs=(
+            multitask_prediction_outputs(split["test"])
+            if split["test"] and not args.skip_test_evaluation
+            else None
+        ),
+        skip_evaluation=args.skip_test_evaluation,
+    )
 
     report = {
         "trainer": "multitask",
+        "model_name": config.model_name,
+        "model_revision": config.model_revision,
+        "config_path": str(Path(args.config_path).resolve()),
+        "config_sha256": _hash_file(args.config_path),
+        "training_code_snapshot": _training_code_snapshot(),
+        **_training_device_report_fields(trainer),
         "input_path": str(args.input_path),
         "input_sha256": _hash_file(args.input_path),
         "input_summary": _summarize_input_records(records),
@@ -668,10 +961,21 @@ def run_multitask(args: argparse.Namespace) -> int:
         "train_random_state": train_random_state,
         "split_sizes": {name: len(rows) for name, rows in split.items()},
         "split_audit": split_audit,
+        **({"split_provenance": split_provenance} if split_provenance else {}),
         "analysis_protocol": analysis_protocol,
         "fit_summary": fit_summary,
+        **_optimizer_step_report_fields(fit_summary),
         "validation_metrics": trainer.evaluate(split["valid"]) if split["valid"] else {},
-        "test_metrics": trainer.evaluate(split["test"]) if split["test"] else {},
+        "test_metrics": (
+            trainer.evaluate(split["test"])
+            if split["test"] and not args.skip_test_evaluation
+            else {}
+        ),
+        "test_evaluation_skipped": args.skip_test_evaluation,
+        "prediction_artifacts": {
+            "validation": validation_prediction_artifact,
+            "test": test_prediction_artifact,
+        },
         "robustness": (
             build_multitask_robustness_report(
                 split["test"],
@@ -682,7 +986,7 @@ def run_multitask(args: argparse.Namespace) -> int:
                 slice_fields=analysis_protocol["robustness_slice_fields"],
                 min_support=analysis_protocol["robustness_min_support"],
             )
-            if split["test"]
+            if split["test"] and not args.skip_test_evaluation
             else {}
         ),
     }

@@ -19,8 +19,25 @@ from reviewguard.config import settings
 from reviewguard.ml.datasets import AUTHENTICITY_LABELS, SENTIMENT_LABELS
 from reviewguard.ml.modeling import MultiTaskTransformer
 from reviewguard.training.export import ensure_export_dir, write_json
+from reviewguard.training.checkpoint_policy import (
+    select_checkpoint_state,
+    should_stop_for_early_stopping,
+    validate_checkpoint_selection_policy,
+)
 from reviewguard.training.metrics import compute_multitask_metrics
 from reviewguard.training.runtime import resolve_training_device
+from reviewguard.training.provenance import module_state_sha256, record_order_sha256
+
+
+def _accumulation_window(
+    batch_index: int,
+    total_batches: int,
+    accumulation_steps: int,
+) -> tuple[int, bool]:
+    window_start = (batch_index // accumulation_steps) * accumulation_steps
+    window_size = min(accumulation_steps, total_batches - window_start)
+    should_step = batch_index + 1 == window_start + window_size
+    return window_size, should_step
 
 
 def seed_training_runtime(random_state: int) -> None:
@@ -36,6 +53,7 @@ def seed_training_runtime(random_state: int) -> None:
 @dataclass(frozen=True)
 class MultitaskTrainingConfig:
     model_name: str = settings.model_name
+    model_revision: str | None = None
     max_length: int = settings.max_length
     batch_size: int = 8
     learning_rate: float = 2e-5
@@ -54,8 +72,12 @@ class MultitaskTrainingConfig:
     class_weight_mode: str = "balanced"
     train_sampler: str = "source_balanced"
     early_stopping_patience: int | None = 2
+    checkpoint_selection_policy: str = "best_validation"
     device: str = "auto"
     random_state: int = 42
+
+    def __post_init__(self) -> None:
+        validate_checkpoint_selection_policy(self.checkpoint_selection_policy)
 
 
 class UnifiedReviewDataset(Dataset[dict[str, torch.Tensor]]):
@@ -93,6 +115,7 @@ class UnifiedReviewDataset(Dataset[dict[str, torch.Tensor]]):
         sentiment_label = record.get("sentiment_label")
         authenticity_label = record.get("authenticity_label")
         return {
+            "record_index": torch.tensor(index, dtype=torch.long),
             "input_ids": encoded["input_ids"].squeeze(0),
             "attention_mask": encoded["attention_mask"].squeeze(0),
             "sentiment_labels": torch.tensor(
@@ -116,9 +139,18 @@ class MultitaskTrainingScaffold:
         if self.config.gradient_accumulation_steps < 1:
             raise ValueError("gradient_accumulation_steps must be at least 1.")
         seed_training_runtime(self.config.random_state)
-        self.tokenizer = AutoTokenizer.from_pretrained(self.config.model_name)
+        tokenizer_kwargs = (
+            {"revision": self.config.model_revision}
+            if self.config.model_revision is not None
+            else {}
+        )
+        self.tokenizer = AutoTokenizer.from_pretrained(
+            self.config.model_name,
+            **tokenizer_kwargs,
+        )
         self.model = MultiTaskTransformer(
             model_name=self.config.model_name,
+            model_revision=self.config.model_revision,
             sentiment_num_labels=len(SENTIMENT_LABELS),
             authenticity_num_labels=len(AUTHENTICITY_LABELS),
             dropout=self.config.dropout,
@@ -127,6 +159,11 @@ class MultitaskTrainingScaffold:
             pooling=self.config.pooling,
             head_type=self.config.head_type,
         )
+        self.initialization_digests = {
+            "encoder": module_state_sha256(self.model.encoder),
+            "sentiment_head": module_state_sha256(self.model.sentiment_head),
+            "authenticity_head": module_state_sha256(self.model.authenticity_head),
+        }
         if self.config.gradient_checkpointing:
             self.model.encoder.gradient_checkpointing_enable()
         self.runtime_device = resolve_training_device(self.config.device)
@@ -262,7 +299,9 @@ class MultitaskTrainingScaffold:
         history: list[dict[str, Any]] = []
         best_validation_score: float | None = None
         best_state_dict: dict[str, Any] | None = None
+        best_validation_epoch: int | None = None
         epochs_without_improvement = 0
+        self._epoch_record_keys: list[tuple[str, str]] = []
 
         for epoch in range(1, self.config.epochs + 1):
             self.model.train()
@@ -274,17 +313,22 @@ class MultitaskTrainingScaffold:
             optimizer.zero_grad(set_to_none=True)
 
             for batch_index, batch in enumerate(train_loader):
+                ordered_keys = [
+                    (
+                        str(train_loader.dataset.records[int(index)].get("source") or "unknown"),
+                        str(train_loader.dataset.records[int(index)].get("record_id") or ""),
+                    )
+                    for index in batch["record_index"].tolist()
+                ]
+                self._epoch_record_keys.extend(ordered_keys)
                 batch = {name: tensor.to(self.device) for name, tensor in batch.items()}
                 loss, counts = self._compute_batch_loss(batch, class_weights=class_weights)
-                accumulation_window = min(
+                accumulation_window, should_step = _accumulation_window(
+                    batch_index,
+                    total_batches,
                     self.config.gradient_accumulation_steps,
-                    total_batches - batch_index,
                 )
                 (loss / accumulation_window).backward()
-                should_step = (
-                    (batch_index + 1) % self.config.gradient_accumulation_steps == 0
-                    or batch_index + 1 == total_batches
-                )
                 if should_step:
                     if self.config.max_grad_norm is not None:
                         torch.nn.utils.clip_grad_norm_(
@@ -307,7 +351,10 @@ class MultitaskTrainingScaffold:
                 "labeled_examples": labeled_counts,
                 "optimizer_steps": optimizer_steps,
                 "learning_rate_end": float(optimizer.param_groups[0]["lr"]),
+                "record_order_records": len(self._epoch_record_keys),
+                "record_order_sha256": record_order_sha256(self._epoch_record_keys),
             }
+            self._epoch_record_keys = []
             if valid_records:
                 validation_metrics = self.evaluate(valid_records)
                 epoch_summary["validation"] = validation_metrics
@@ -318,13 +365,15 @@ class MultitaskTrainingScaffold:
                 ]
                 validation_score = float(sum(macro_scores) / len(macro_scores)) if macro_scores else 0.0
                 epoch_summary["validation_score"] = validation_score
-                if best_validation_score is None or validation_score > best_validation_score:
-                    best_validation_score = validation_score
-                    best_state_dict = copy.deepcopy(self.model.state_dict())
-                    epochs_without_improvement = 0
-                    epoch_summary["is_best_epoch"] = True
-                else:
-                    epochs_without_improvement += 1
+                if self.config.checkpoint_selection_policy == "best_validation":
+                    if best_validation_score is None or validation_score > best_validation_score:
+                        best_validation_score = validation_score
+                        best_state_dict = copy.deepcopy(self.model.state_dict())
+                        best_validation_epoch = epoch
+                        epochs_without_improvement = 0
+                        epoch_summary["is_best_epoch"] = True
+                    else:
+                        epochs_without_improvement += 1
             history.append(epoch_summary)
             progress = {
                 "kind": "multitask_epoch",
@@ -336,29 +385,63 @@ class MultitaskTrainingScaffold:
             }
             print(f"[training-progress] {json.dumps(progress, ensure_ascii=False)}", flush=True)
 
-            if (
-                valid_records
-                and self.config.early_stopping_patience is not None
-                and epochs_without_improvement >= self.config.early_stopping_patience
+            if should_stop_for_early_stopping(
+                self.config.checkpoint_selection_policy,
+                has_validation=bool(valid_records),
+                patience=self.config.early_stopping_patience,
+                epochs_without_improvement=epochs_without_improvement,
             ):
                 break
 
-        if best_state_dict is not None:
-            self.model.load_state_dict(best_state_dict)
+        final_state_dict = self.model.state_dict()
+        selected_state_dict = select_checkpoint_state(
+            self.config.checkpoint_selection_policy,
+            best_validation_state=best_state_dict,
+            final_state=final_state_dict,
+        )
+        self.model.load_state_dict(selected_state_dict)
+        selected_checkpoint_epoch = (
+            best_validation_epoch
+            if self.config.checkpoint_selection_policy == "best_validation"
+            else (history[-1]["epoch"] if history else None)
+        )
+        self.selected_checkpoint_epoch = selected_checkpoint_epoch
 
         self.history = history
         return {
             "history": history,
             "model_name": self.config.model_name,
+            "model_revision": self.config.model_revision,
             "epochs": len(history),
+            "optimizer_steps_per_epoch": optimizer_steps_per_epoch,
+            "planned_optimizer_steps": total_training_steps,
+            "completed_optimizer_steps": sum(
+                int(epoch_summary.get("optimizer_steps", 0)) for epoch_summary in history
+            ),
+            "train_labeled_examples_by_task": dict(labeled_counts),
             "best_validation_mean_macro_f1": best_validation_score,
+            "checkpoint_selection_policy": self.config.checkpoint_selection_policy,
+            "selected_checkpoint_epoch": selected_checkpoint_epoch,
+            "initialization_sha256": self.initialization_digests,
         }
 
     def predict(self, records: list[dict[str, Any]]) -> dict[str, list[str]]:
+        probabilities = self.predict_probabilities(records)
+        return {
+            task: [labels[max(range(len(row)), key=row.__getitem__)] for row in rows]
+            for task, (labels, rows) in {
+                "sentiment": (SENTIMENT_LABELS, probabilities["sentiment"]),
+                "authenticity": (AUTHENTICITY_LABELS, probabilities["authenticity"]),
+            }.items()
+        }
+
+    def predict_probabilities(self, records: list[dict[str, Any]]) -> dict[str, list[list[float]]]:
+        if not records:
+            return {"sentiment": [], "authenticity": []}
         loader = self._make_loader(records, shuffle=False)
         self.model.eval()
-        sentiment_predictions: list[str] = []
-        authenticity_predictions: list[str] = []
+        sentiment_probabilities: list[list[float]] = []
+        authenticity_probabilities: list[list[float]] = []
 
         with torch.no_grad():
             for batch in loader:
@@ -367,16 +450,16 @@ class MultitaskTrainingScaffold:
                     input_ids=batch["input_ids"],
                     attention_mask=batch["attention_mask"],
                 )
-                sentiment_ids = outputs.sentiment_logits.argmax(dim=-1).tolist()
-                authenticity_ids = outputs.authenticity_logits.argmax(dim=-1).tolist()
-                sentiment_predictions.extend(SENTIMENT_LABELS[index] for index in sentiment_ids)
-                authenticity_predictions.extend(
-                    AUTHENTICITY_LABELS[index] for index in authenticity_ids
+                sentiment_probabilities.extend(
+                    torch.softmax(outputs.sentiment_logits, dim=-1).cpu().tolist()
+                )
+                authenticity_probabilities.extend(
+                    torch.softmax(outputs.authenticity_logits, dim=-1).cpu().tolist()
                 )
 
         return {
-            "sentiment": sentiment_predictions,
-            "authenticity": authenticity_predictions,
+            "sentiment": sentiment_probabilities,
+            "authenticity": authenticity_probabilities,
         }
 
     def evaluate(self, records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
@@ -402,6 +485,12 @@ class MultitaskTrainingScaffold:
         manifest = {
             "artifact_type": "multitask_transformer",
             "model_name": self.config.model_name,
+            "model_revision": self.config.model_revision,
+            "checkpoint_selection": {
+                "policy": self.config.checkpoint_selection_policy,
+                "selected_epoch": getattr(self, "selected_checkpoint_epoch", None),
+            },
+            "initialization_sha256": self.initialization_digests,
             "checkpoint_files": {
                 "encoder_dir": "encoder/",
                 "tokenizer": "tokenizer files in export root",
@@ -413,6 +502,9 @@ class MultitaskTrainingScaffold:
                 "authenticity": AUTHENTICITY_LABELS,
             },
             "training_config": {
+                "model_revision": self.config.model_revision,
+                "checkpoint_selection_policy": self.config.checkpoint_selection_policy,
+                "initialization_sha256": self.initialization_digests,
                 "max_length": self.config.max_length,
                 "batch_size": self.config.batch_size,
                 "learning_rate": self.config.learning_rate,

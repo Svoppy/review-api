@@ -15,12 +15,29 @@ from torch.utils.data import DataLoader, Dataset
 from transformers import AutoConfig, AutoModelForSequenceClassification, AutoTokenizer, get_scheduler
 
 from reviewguard.training.export import ensure_export_dir, write_json
+from reviewguard.training.checkpoint_policy import (
+    select_checkpoint_state,
+    should_stop_for_early_stopping,
+)
 from reviewguard.training.metrics import compute_task_metrics, label_field_for_task
 from reviewguard.training.single_task_config import (
     TASK_LABELS,
     SingleTaskTrainingConfig,
 )
 from reviewguard.training.runtime import resolve_training_device
+from reviewguard.ml.modeling import SingleTaskTransformer as SharedEncoderSingleTaskTransformer
+from reviewguard.training.provenance import matched_initialization_digests, record_order_sha256
+
+
+def _accumulation_window(
+    batch_index: int,
+    total_batches: int,
+    accumulation_steps: int,
+) -> tuple[int, bool]:
+    window_start = (batch_index // accumulation_steps) * accumulation_steps
+    window_size = min(accumulation_steps, total_batches - window_start)
+    should_step = batch_index + 1 == window_start + window_size
+    return window_size, should_step
 
 
 def seed_training_runtime(random_state: int) -> None:
@@ -69,6 +86,7 @@ class SingleTaskReviewDataset(Dataset[dict[str, torch.Tensor]]):
             return_tensors="pt",
         )
         item = {
+            "record_index": torch.tensor(index, dtype=torch.long),
             "input_ids": encoded["input_ids"].squeeze(0),
             "attention_mask": encoded["attention_mask"].squeeze(0),
         }
@@ -98,23 +116,57 @@ class SingleTaskTransformerTrainer:
 
         # Seed before model construction so classifier-head initialization is reproducible.
         seed_training_runtime(self.config.random_state)
-        self.tokenizer = AutoTokenizer.from_pretrained(self.config.model_name)
-        model_config = AutoConfig.from_pretrained(
-            self.config.model_name,
-            num_labels=len(self.labels),
+        tokenizer_kwargs = (
+            {"revision": self.config.model_revision}
+            if self.config.model_revision is not None
+            else {}
         )
-        if hasattr(model_config, "classifier_dropout"):
-            model_config.classifier_dropout = self.config.dropout
-        if hasattr(model_config, "hidden_dropout_prob"):
-            model_config.hidden_dropout_prob = self.config.dropout
-        if hasattr(model_config, "attention_probs_dropout_prob"):
-            model_config.attention_probs_dropout_prob = self.config.dropout
-        self.model = AutoModelForSequenceClassification.from_pretrained(
+        self.tokenizer = AutoTokenizer.from_pretrained(
             self.config.model_name,
-            config=model_config,
+            **tokenizer_kwargs,
+        )
+        revision_kwargs = (
+            {"revision": self.config.model_revision}
+            if self.config.model_revision is not None
+            else {}
+        )
+        if self.config.model_architecture == "shared_encoder":
+            self.model = SharedEncoderSingleTaskTransformer(
+                model_name=self.config.model_name,
+                num_labels=len(self.labels),
+                dropout=self.config.dropout,
+                pooling=self.config.pooling,
+                head_type=self.config.head_type,
+                model_revision=self.config.model_revision,
+                task=self.task,
+                preceding_head_num_labels=len(TASK_LABELS["sentiment"]),
+            )
+        else:
+            model_config = AutoConfig.from_pretrained(
+                self.config.model_name,
+                num_labels=len(self.labels),
+                **revision_kwargs,
+            )
+            if hasattr(model_config, "classifier_dropout"):
+                model_config.classifier_dropout = self.config.dropout
+            if hasattr(model_config, "hidden_dropout_prob"):
+                model_config.hidden_dropout_prob = self.config.dropout
+            if hasattr(model_config, "attention_probs_dropout_prob"):
+                model_config.attention_probs_dropout_prob = self.config.dropout
+            self.model = AutoModelForSequenceClassification.from_pretrained(
+                self.config.model_name,
+                config=model_config,
+                **revision_kwargs,
+            )
+        self.initialization_digests = matched_initialization_digests(
+            self.model,
+            architecture=self.config.model_architecture,
         )
         if self.config.gradient_checkpointing:
-            self.model.gradient_checkpointing_enable()
+            if self.config.model_architecture == "shared_encoder":
+                self.model.encoder.gradient_checkpointing_enable()
+            else:
+                self.model.gradient_checkpointing_enable()
         self.runtime_device = resolve_training_device(self.config.device)
         self.device = torch.device(self.runtime_device.resolved)
         self.model.to(self.device)
@@ -134,7 +186,16 @@ class SingleTaskTransformerTrainer:
             label_to_id=self.label_to_id,
             include_labels=include_labels,
         )
-        return DataLoader(dataset, batch_size=self.config.batch_size, shuffle=shuffle)
+        generator = None
+        if shuffle:
+            generator = torch.Generator()
+            generator.manual_seed(self.config.random_state)
+        return DataLoader(
+            dataset,
+            batch_size=self.config.batch_size,
+            shuffle=shuffle,
+            generator=generator,
+        )
 
     def _class_weight_tensor(self, records: list[dict[str, Any]]) -> torch.Tensor | None:
         if self.config.class_weight_mode != "balanced":
@@ -187,7 +248,9 @@ class SingleTaskTransformerTrainer:
         history: list[dict[str, Any]] = []
         best_validation_score: float | None = None
         best_state_dict: dict[str, Any] | None = None
+        best_validation_epoch: int | None = None
         epochs_without_improvement = 0
+        epoch_record_keys: list[tuple[str, str]] = []
 
         for epoch in range(1, self.config.epochs + 1):
             self.model.train()
@@ -198,25 +261,29 @@ class SingleTaskTransformerTrainer:
             optimizer.zero_grad(set_to_none=True)
 
             for batch_index, batch in enumerate(train_loader):
+                epoch_record_keys.extend(
+                    (
+                        str(train_loader.dataset.records[int(index)].get("source") or "unknown"),
+                        str(train_loader.dataset.records[int(index)].get("record_id") or ""),
+                    )
+                    for index in batch["record_index"].tolist()
+                )
                 batch = {name: tensor.to(self.device) for name, tensor in batch.items()}
                 outputs = self.model(
                     input_ids=batch["input_ids"],
                     attention_mask=batch["attention_mask"],
                 )
-                loss = torch.nn.functional.cross_entropy(
+                loss = self.config.loss_weight * torch.nn.functional.cross_entropy(
                     outputs.logits,
                     batch["labels"],
                     weight=class_weights.to(self.device) if class_weights is not None else None,
                 )
-                accumulation_window = min(
+                accumulation_window, should_step = _accumulation_window(
+                    batch_index,
+                    total_batches,
                     self.config.gradient_accumulation_steps,
-                    total_batches - batch_index,
                 )
                 (loss / accumulation_window).backward()
-                should_step = (
-                    (batch_index + 1) % self.config.gradient_accumulation_steps == 0
-                    or batch_index + 1 == total_batches
-                )
                 if should_step:
                     if self.config.max_grad_norm is not None:
                         torch.nn.utils.clip_grad_norm_(
@@ -237,7 +304,10 @@ class SingleTaskTransformerTrainer:
                 "labeled_examples": len(labeled_train_records),
                 "optimizer_steps": optimizer_steps,
                 "learning_rate_end": float(optimizer.param_groups[0]["lr"]),
+                "record_order_records": len(epoch_record_keys),
+                "record_order_sha256": record_order_sha256(epoch_record_keys),
             }
+            epoch_record_keys = []
             if valid_records:
                 validation_metrics = self.evaluate(valid_records)
                 epoch_summary["validation"] = validation_metrics
@@ -245,13 +315,15 @@ class SingleTaskTransformerTrainer:
                 validation_score = float(task_metrics.get("macro_f1", 0.0)) if task_metrics else 0.0
                 epoch_summary["validation_score"] = validation_score
 
-                if best_validation_score is None or validation_score > best_validation_score:
-                    best_validation_score = validation_score
-                    best_state_dict = copy.deepcopy(self.model.state_dict())
-                    epochs_without_improvement = 0
-                    epoch_summary["is_best_epoch"] = True
-                else:
-                    epochs_without_improvement += 1
+                if self.config.checkpoint_selection_policy == "best_validation":
+                    if best_validation_score is None or validation_score > best_validation_score:
+                        best_validation_score = validation_score
+                        best_state_dict = copy.deepcopy(self.model.state_dict())
+                        best_validation_epoch = epoch
+                        epochs_without_improvement = 0
+                        epoch_summary["is_best_epoch"] = True
+                    else:
+                        epochs_without_improvement += 1
 
             history.append(epoch_summary)
             progress = {
@@ -265,33 +337,66 @@ class SingleTaskTransformerTrainer:
             }
             print(f"[training-progress] {json.dumps(progress, ensure_ascii=False)}", flush=True)
 
-            if (
-                valid_records
-                and self.config.early_stopping_patience is not None
-                and epochs_without_improvement >= self.config.early_stopping_patience
+            if should_stop_for_early_stopping(
+                self.config.checkpoint_selection_policy,
+                has_validation=bool(valid_records),
+                patience=self.config.early_stopping_patience,
+                epochs_without_improvement=epochs_without_improvement,
             ):
                 break
 
-        if best_state_dict is not None:
-            self.model.load_state_dict(best_state_dict)
+        final_state_dict = self.model.state_dict()
+        selected_state_dict = select_checkpoint_state(
+            self.config.checkpoint_selection_policy,
+            best_validation_state=best_state_dict,
+            final_state=final_state_dict,
+        )
+        self.model.load_state_dict(selected_state_dict)
+        selected_checkpoint_epoch = (
+            best_validation_epoch
+            if self.config.checkpoint_selection_policy == "best_validation"
+            else (history[-1]["epoch"] if history else None)
+        )
+        self.selected_checkpoint_epoch = selected_checkpoint_epoch
 
         self.history = history
         return {
             "history": history,
             "model_name": self.config.model_name,
+            "model_revision": self.config.model_revision,
+            "optimizer_steps_per_epoch": optimizer_steps_per_epoch,
+            "planned_optimizer_steps": total_training_steps,
+            "completed_optimizer_steps": sum(
+                int(epoch_summary.get("optimizer_steps", 0)) for epoch_summary in history
+            ),
+            "checkpoint_selection": {
+                "policy": self.config.checkpoint_selection_policy,
+                "selected_epoch": getattr(self, "selected_checkpoint_epoch", None),
+            },
             "task": self.task,
             "epochs": len(history),
             "train_labeled_examples": len(labeled_train_records),
+            "train_labeled_examples_by_task": {self.task: len(labeled_train_records)},
             "best_validation_macro_f1": best_validation_score,
+            "checkpoint_selection_policy": self.config.checkpoint_selection_policy,
+            "selected_checkpoint_epoch": selected_checkpoint_epoch,
+            "initialization_sha256": self.initialization_digests,
         }
 
     def predict(self, records: list[dict[str, Any]]) -> list[str]:
         if not records:
             return []
 
+        probabilities = self.predict_probabilities(records)
+        return [self.labels[max(range(len(row)), key=row.__getitem__)] for row in probabilities]
+
+    def predict_probabilities(self, records: list[dict[str, Any]]) -> list[list[float]]:
+        if not records:
+            return []
+
         loader = self._make_loader(records, shuffle=False, include_labels=False)
         self.model.eval()
-        predictions: list[str] = []
+        probabilities: list[list[float]] = []
 
         with torch.no_grad():
             for batch in loader:
@@ -300,10 +405,9 @@ class SingleTaskTransformerTrainer:
                     input_ids=batch["input_ids"],
                     attention_mask=batch["attention_mask"],
                 )
-                predicted_ids = outputs.logits.argmax(dim=-1).tolist()
-                predictions.extend(self.id_to_label[index] for index in predicted_ids)
+                probabilities.extend(torch.softmax(outputs.logits, dim=-1).cpu().tolist())
 
-        return predictions
+        return probabilities
 
     def evaluate(self, records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
         labeled_records = labeled_records_for_task(records, self.task)
@@ -319,7 +423,11 @@ class SingleTaskTransformerTrainer:
 
     def export(self, export_dir: str | Path) -> Path:
         target_dir = ensure_export_dir(export_dir)
-        self.model.save_pretrained(target_dir)
+        if self.config.model_architecture == "shared_encoder":
+            self.model.encoder.save_pretrained(target_dir / "encoder")
+            torch.save(self.model.state_dict(), target_dir / "model.pt")
+        else:
+            self.model.save_pretrained(target_dir)
         self.tokenizer.save_pretrained(target_dir)
 
         metadata = {
@@ -327,7 +435,15 @@ class SingleTaskTransformerTrainer:
             "label_field": self.label_field,
             "labels": self.labels,
             "encoder_model_name": self.config.model_name,
+            "encoder_model_revision": self.config.model_revision,
+            "encoder_dir": "encoder" if self.config.model_architecture == "shared_encoder" else None,
             "max_length": self.config.max_length,
+            "model_architecture": self.config.model_architecture,
+            "initialization_sha256": self.initialization_digests,
+            "architecture": {
+                "pooling": self.config.pooling,
+                "head_type": self.config.head_type,
+            },
         }
         write_json(target_dir / "metadata.json", metadata)
 
@@ -335,14 +451,31 @@ class SingleTaskTransformerTrainer:
             "artifact_type": "single_task_transformer",
             "task": self.task,
             "model_name": self.config.model_name,
+            "model_revision": self.config.model_revision,
+            "model_architecture": self.config.model_architecture,
             "label_space": self.labels,
             "checkpoint_files": {
-                "weights": "model.safetensors or pytorch_model.bin",
-                "config": "config.json",
+                "weights": (
+                    "model.pt"
+                    if self.config.model_architecture == "shared_encoder"
+                    else "model.safetensors or pytorch_model.bin"
+                ),
+                "config": (
+                    "encoder/config.json"
+                    if self.config.model_architecture == "shared_encoder"
+                    else "config.json"
+                ),
                 "tokenizer": "tokenizer files in export root",
                 "metadata": "metadata.json",
             },
             "training_config": {
+                "model_revision": self.config.model_revision,
+                "model_architecture": self.config.model_architecture,
+                "loss_weight": self.config.loss_weight,
+                "pooling": self.config.pooling,
+                "head_type": self.config.head_type,
+                "checkpoint_selection_policy": self.config.checkpoint_selection_policy,
+                "initialization_sha256": self.initialization_digests,
                 "max_length": self.config.max_length,
                 "batch_size": self.config.batch_size,
                 "learning_rate": self.config.learning_rate,

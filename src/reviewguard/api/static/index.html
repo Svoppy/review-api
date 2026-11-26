@@ -212,8 +212,15 @@
         <p>Dissertation MVP</p>
         <h1>ReviewGuard</h1>
         <p class="lead">
-          Multitask review analysis for e-commerce: one Transformer, two outputs,
-          sentiment and authenticity.
+          Multitask review analysis: sentiment classification and a provenance
+          score trained on MAiDE-up hotel reviews.
+        </p>
+        <p class="microcopy">
+          Research prototype: the provenance target represents human-authored
+          versus AI-generated hotel-review text. It does not determine whether
+          an e-commerce review is truthful, deceptive, or fraudulent. Scores
+          are uncalibrated research signals and should not be used for
+          moderation or penalties.
         </p>
       </section>
 
@@ -311,7 +318,7 @@
                 <p class="result-value"><strong>${escapeHtml(payload.sentiment_label)}</strong> (${payload.sentiment_confidence.toFixed(3)})</p>
               </section>
               <section class="result-card">
-                <p class="eyebrow">Authenticity</p>
+                <p class="eyebrow">Review provenance (training label)</p>
                 <p class="result-value"><strong>${escapeHtml(payload.authenticity_label)}</strong> (${payload.authenticity_confidence.toFixed(3)})</p>
               </section>
               <section class="result-card">
@@ -329,7 +336,7 @@
             </div>
             <div class="probability-grid">
               ${renderProbabilityCard("Sentiment distribution", sentimentEntries)}
-              ${renderProbabilityCard("Authenticity distribution", authenticityEntries)}
+              ${renderProbabilityCard("Provenance label distribution", authenticityEntries)}
             </div>
             <section class="result-card" style="margin-top: 14px;">
               <p class="eyebrow">Transparent notes</p>

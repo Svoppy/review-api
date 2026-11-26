@@ -81,6 +81,66 @@ def test_load_rureviews_tab_separated_export_supports_multiline_reviews(tmp_path
     assert "Первая строка отзыва и продолжение во второй строке" == records[0].text
 
 
+def test_load_rureviews_tsv_supports_quoted_internal_tabs_and_source_label_typo(tmp_path: Path) -> None:
+    dataset_path = tmp_path / "rureviews_quoted.tsv"
+    dataset_path.write_text(
+        "review\tsentiment\n"
+        '"Первая часть\tвторая часть"\tneautral\n',
+        encoding="utf-8",
+    )
+
+    records = load_rureviews(dataset_path)
+
+    assert len(records) == 1
+    assert records[0].text == "Первая часть вторая часть"
+    assert records[0].sentiment_label == "neutral"
+
+
+def test_load_rureviews_tsv_rejects_unclosed_quoted_record_without_text_leakage(tmp_path: Path) -> None:
+    dataset_path = tmp_path / "rureviews_malformed.tsv"
+    dataset_path.write_text(
+        "review\tsentiment\n"
+        '"synthetic private fixture\tpositive\n',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match=r"Malformed RuReviews TSV near line 2") as error:
+        load_rureviews(dataset_path)
+
+    assert "synthetic private fixture" not in str(error.value)
+
+
+def test_load_rureviews_tsv_rejects_unrecognized_final_field(tmp_path: Path) -> None:
+    dataset_path = tmp_path / "rureviews_bad_label.tsv"
+    dataset_path.write_text(
+        "review\tsentiment\n"
+        "synthetic fixture\tunknown\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match=r"Malformed RuReviews TSV row ending at line 2: invalid sentiment field"):
+        load_rureviews(dataset_path)
+
+
+def test_load_rureviews_tsv_skips_empty_review_with_count_only_warning(tmp_path: Path) -> None:
+    dataset_path = tmp_path / "rureviews_empty_review.tsv"
+    dataset_path.write_text(
+        "review\tsentiment\n"
+        "Synthetic first review\tpositive\n"
+        "\tpositive\n"
+        "Synthetic third review\tnegative\n",
+        encoding="utf-8",
+    )
+
+    with pytest.warns(RuntimeWarning, match=r"Skipped 1 RuReviews TSV row\(s\) with empty review text") as warning:
+        records = load_rureviews(dataset_path)
+
+    assert len(records) == 2
+    assert [record.record_id for record in records] == ["1", "3"]
+    assert [record.sentiment_label for record in records] == ["positive", "negative"]
+    assert "\t" not in str(warning[0].message)
+
+
 def test_load_perekrestok_from_jsonl_derives_sentiment(tmp_path: Path) -> None:
     dataset_path = tmp_path / "perekrestok.jsonl"
     dataset_path.write_text(
