@@ -1,0 +1,63 @@
+{
+  "dataset_id": "yandex_geo",
+  "test_sha256": "856498c53f865c150a9b6374777b0a1fc29a7bdfea786af32b331d227f4cbe49",
+  "test_rows": 1500,
+  "class_support": {
+    "negative": 500,
+    "neutral": 500,
+    "positive": 500
+  },
+  "reference_file_sha256": {
+    "data/processed/joint_reviews.article30k.jsonl": "a296cf7bb8cb0dbb3eebd8a0cc9c478422e9f5959836bc4d20915f9f81c9c5fc",
+    "data/processed/joint_reviews.pilot1k.jsonl": "ba75644e212b927f971dc76e4f34300139fc99058d9c1891d97f93015f13cf12",
+    "data/processed/joint_reviews.pilot.jsonl": "eb34be692d0055f260262f7aa221fdc1c4087bf7f89c7adf4a3f8da865096e38",
+    "data/processed/joint_reviews.balanced6k.jsonl": "67c52e97141488c6d5eb4fb2f74837bdd5fcf8dc26f1dbcf7c73e488367ec719",
+    "data/processed/joint_reviews.article20k.jsonl": "6c73690a618f59b4d8708f1813506e52c1f95e6b09bfd9accf41e685662e90a7",
+    "data/processed/joint_reviews.article80k.candidate.jsonl": "d730951345508e53031a4069dbf1e988983fd8903f6e453692e1ed112ac9d9ec",
+    "data/processed/learning_curves/joint_reviews.article20k.500.jsonl": "cde58f7201aa21fa700f5a4ae42e48b577bff3451947787490dc4457b88d52d2",
+    "data/processed/learning_curves/joint_reviews.article20k.1000.jsonl": "861afb6c13f0e01246fbca557c6adf02091ab7b2ff8c76165d9ea0e199840077",
+    "data/processed/learning_curves/joint_reviews.article20k.2000.jsonl": "42c319cbbbe2d1cb2fea40f13a638735e4ef0aff971424d30988210295931f1a",
+    "data/processed/learning_curves/joint_reviews.article20k.5000.jsonl": "038ed650accdcaa5f789daef2d6390468f4e5454e5f71f4e285e598a9336459c",
+    "data/processed/joint_reviews.article30k.v2.jsonl": "9467a71a8f3eb0909a13bc4d2f2a28e19e35b323e5686129454f4f887d3d87d1",
+    "data/processed/joint_reviews.article30k.v2.matched-both-labels.jsonl": "35cb5b1e53912d671cb0c9f7b10332882ada68e72c8e10b0a951935fba2b21fa",
+    "data/processed/joint_reviews.current.jsonl": "5ea278a3f8e1a44c67c0684e00902cb14aed1c57542cc42584659e902ba35121",
+    "data/processed/joint_reviews.maide7k.jsonl": "1ea8c1b7fcb40b3edd5ee4582b6ed9997385c14445d8502649cad289951b6f6d",
+    "data/processed/rureviews.jsonl": "b13411df9ea30100bb7afbc4a45862d92b06d4bbae310836add46a9a702a98fc",
+    "data/processed/rureviews.v2.jsonl": "1655cbf6cb8a24ea891a61d8d992bb34b035671d376f0d551ec6f579cfce6ad3"
+  },
+  "selection_seed": 42,
+  "label_basis": "rating-derived weak labels: 1-2 negative, 3 neutral, 4-5 positive",
+  "group_kind": "organization",
+  "distinct_group_ids": 1500,
+  "source": {
+    "dataset": "Geo Reviews Dataset 2023",
+    "url": "https://huggingface.co/datasets/d0rj/geo-reviews-dataset-2023",
+    "revision": "02366bc66bd43aa69e707747487ec8f3c22cac84",
+    "declared_license": "MIT",
+    "input_path": "data/processed/yandex_geo_reviews.article80k_deduped.jsonl",
+    "input_sha256": "a2f6835664a61dc6569d262eb37ed624a043d84a05d8839c87e3b8349d7a0368",
+    "organization_id": "source product_id: truncated SHA-256 of name_ru and address"
+  },
+  "selection": {
+    "method": "ascending SHA-256 of UTF-8 '42:<record_id>'; retain 3000 per class, screen, then greedily fill class quotas in rank order with globally unique organizations and normalized texts",
+    "reserve_per_class": 3000,
+    "candidate_rows": 9000,
+    "counts": {
+      "eligible_negative": 46435,
+      "eligible_neutral": 21683,
+      "eligible_positive": 431403,
+      "exact_normalized_reference_matches": 93,
+      "reserve_group_conflicts": 11,
+      "source_rows": 499614
+    }
+  },
+  "overlap_validation": {
+    "normalization": "shared normalized() helper",
+    "reference_exact_normalized_matches_in_test": 0,
+    "reference_direct_containment_matches_in_test": 0,
+    "containment_direction": "candidate fully inside reference; reverse when reference has >=8 tokens and >=80% of candidate tokens, at whitespace-token boundaries",
+    "distinct_normalized_test_texts": 1500,
+    "limitations": "Direct normalized containment is not a general near-duplicate or semantic similarity check."
+  },
+  "interpretation": "Balanced Russian local-business review sample; sentiment is derived from star ratings, not independently annotated polarity or authenticity. Selection is not representative of source prevalence."
+}

@@ -1,0 +1,1094 @@
+% Revised manuscript. Both corpus snapshots have 30,000 records.
+% The five-seed Transformer results use the original snapshot. A one-seed
+% pilot evaluates the repaired snapshot; a separate TF--IDF diagnostic
+% scores both snapshots on one screened RuReviews test.
+% Compile from this directory with BibTeX support.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.86in]{geometry}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,longtable,array,tabularx,makecell}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{pgfplots}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{ragged2e}
+
+\pgfplotsset{compat=1.18}
+\definecolor{auditblue}{HTML}{245B83}
+\definecolor{auditteal}{HTML}{27756D}
+\definecolor{auditgray}{HTML}{818994}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=auditblue,
+  pdftitle={Construction and Methodological Audit of a Partially Labelled Multilingual Review Corpus},
+  pdfauthor={Dias Kazikhanov and Aigul Meirmanova}
+}
+
+\setlength{\emergencystretch}{2em}
+\setlength{\tabcolsep}{5pt}
+\setlength{\bibsep}{4pt plus 1pt}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcommand{\repo}[1]{\path{#1}}
+\captionsetup{font=small,labelfont=bf}
+\urlstyle{same}
+
+\begin{document}
+
+\begin{center}
+{\small UDC 004.912\par}
+\vspace{0.55em}
+{\Large\bfseries Construction and Methodological Audit of a Partially
+Labelled Multilingual Review Corpus\par}
+\vspace{0.65em}
+{\large Dias Kazikhanov and Aigul Meirmanova\par}
+\vspace{0.25em}
+{\small School of Software Engineering, Astana IT University, Astana, Kazakhstan\par}
+\end{center}
+
+\begin{abstract}
+We audit two versions of a 30,000-record review corpus assembled from four
+sources for sentiment and text-generation provenance. Sentiment labels
+cover the entire corpus and follow different source rules. Human-versus-AI
+labels cover 7,000 MAiDE-up hotel reviews. The audit compares records and
+class counts before and after correcting a RuReviews parsing defect. The
+27,000 records from the other sources match by identifier and full
+record contents. Within the 3,000-record RuReviews sample, neutral labels
+increase from 2 to 1,004 under the same source quota. Both text-grouped
+splits have zero cross-partition overlap by record ID, exact text or
+normalized text. The original train and test partitions nevertheless share
+1,438 product or hotel identifiers and 187 user identifiers. In the
+historical evaluation on that snapshot, paired Macro-F1 intervals for
+multitask versus single-task XLM-RoBERTa include zero. In a separate
+sensitivity analysis, identical TF--IDF pipelines fitted to the two
+snapshots were scored on the same 900 screened RuReviews texts.
+Macro-F1 rose from 0.5844 to 0.6658 (paired difference 0.0814,
+95\% interval $[0.0485,0.1159]$). Neutral recall increased from 0.1433 to
+0.7667, while negative and positive recall fell. This trade-off describes
+the effect of parser repair and resampling for a lexical baseline on a
+balanced, same-source test. On two further 22,500-review tests, the paired
+Macro-F1 difference is $+0.0043$ on Yandex Geo Reviews
+($95\%$ interval $[0.0000,0.0081]$) and $+0.0022$ on KazSAnDRA Market
+($95\%$ interval $[-0.0020,0.0063]$). Both tests use rating-derived
+labels. The KazSAnDRA sample is strongly imbalanced, and 69\% of its
+texts receive no TF--IDF features, so it is largely uninformative for
+the lexical baseline.
+A separate one-seed, one-epoch XLM-R pilot on the repaired corpus reports
+sentiment Macro-F1 0.7702 and MAiDE-up provenance Macro-F1 0.9315; the
+pilot has no paired comparator and remains exploratory.
+\end{abstract}
+
+\noindent\textbf{Keywords.} Corpus auditing, partial labels, review sentiment,
+text-generation provenance, dataset versioning, evaluation validity.
+
+\section{Introduction}\label{sec:introduction}
+
+A review classifier learns from the labels its corpus provides. In a corpus
+assembled from several sources, a sentiment label can represent a rating
+bucket, an automatically assigned class or a binary polarity tag. Even
+when the sources use the same label names, the resulting classification
+scores depend on how these labels were created and sampled. A second issue
+arises at evaluation. Grouping identical review texts protects the test
+from exact repeats, while the same hotels, products or users can still occur
+in training and test.
+
+We examine both issues in ReviewGuard, which uses multilingual
+XLM-RoBERTa \citep{conneau2020xlmr} to predict sentiment and
+text-generation provenance. The provenance label distinguishes human-authored
+from AI-generated hotel reviews in MAiDE-up \citep{ignat2025maide}.
+The corpus also includes e-commerce reviews carrying sentiment labels.
+This label coverage determines the scope of each evaluation.
+
+The contribution is a versioned comparison of corpus composition, an audit
+of text and entity overlap, and a controlled sensitivity analysis of the
+corpus update for a lexical baseline. We use the archived Transformer
+evaluation to show how these checks qualify model comparisons. The
+parser defect provides a concrete case in which aggregate corpus size
+stayed fixed while the support for a class shifted substantially. We ask
+three questions.
+
+\begin{enumerate}[label=\textbf{RQ\arabic*.},leftmargin=*]
+\item How were task labels constructed, and what changed in the corpus
+after repairing RuReviews normalization?
+\item What forms of overlap does the evaluation split prevent, and which
+dependencies remain between training and test?
+\item What do the historical comparisons establish, and how does a
+fixed sentiment training procedure perform when fitted to each snapshot
+and evaluated on a common screened test?
+\end{enumerate}
+
+\section{Related Work}\label{sec:related}
+
+\paragraph{Shared encoders and partial labels.}
+Multitask learning uses common representations to transfer information
+between tasks \citep{caruana1997multitask}. Review-spam studies have also
+exploited task relatedness and contextual representations
+\citep{hai-etal-2016-deceptive,kennedy-etal-2019-fact}. In ReviewGuard,
+multilingual pretraining supplies a common encoder
+\citep{conneau2020xlmr}, while the supervised objective depends on the
+labels available for each example. A comparison can isolate joint
+optimization only when the training conditions of the compared arms
+are matched.
+
+\paragraph{Text generation and review deception.}
+Deceptive-review research has examined hotel-review truthfulness
+\citep{pascucci-etal-2020-hotel}; work on AI-generated hotel reviews
+focuses instead on how the text was produced
+\citep{liyanage-etal-2024-detecting,ignat2025maide}. We use the latter
+definition. MAiDE-up provides the generation label, and the three
+e-commerce sources supply sentiment supervision. MAGE examines
+machine-generated text under changes in domain and generator
+\citep{li2024mage}. Our fixed-split hotel results describe a narrower
+within-corpus setting.
+
+\paragraph{Dataset documentation and leakage.}
+Datasheets and data statements ask dataset creators to record how
+instances and labels were produced and what populations they represent
+\citep{gebru2021datasheets,bender2018datastatements}. Our snapshot
+comparison applies that idea to two versions of one corpus. Leakage
+occurs when information about the test target reaches training through
+the data or the protocol \citep{kaufman2012leakage}; it has been traced
+across many applied machine-learning studies
+\citep{kapoor2023leakage}. Label errors in test sets can also change
+model rankings \citep{northcutt2021labelerrors}. The RuReviews defect is
+a case in which a parsing error altered class support without changing
+corpus size.
+
+\paragraph{Units of evaluation and splits.}
+Statistical tests in NLP depend on the unit of comparison
+\citep{dror2018hitchhiker}. Rankings obtained on one standard split may
+not hold on other splits \citep{gorman2019splits}, and random splits can
+overstate performance relative to splits that separate test data from
+training data in a meaningful way \citep{sogaard2021random}. Test--train
+overlap inflates scores in question answering
+\citep{lewis2021overlap}, and overlap between partitions inflates NLP
+results more generally \citep{elangovan2021memorization}. Benchmarks such
+as WILDS evaluate review models on held-out users
+\citep{koh2021wilds}, and newly collected test sets can reveal gaps that
+the original test conceals \citep{recht2019imagenet}. Here, a text
+group determines partition membership, a training seed measures
+variation in model fitting, and a product, hotel or user ID can link
+different reviews. These units answer different questions. The audit
+reports all three where the source metadata allow it, and a fresh test
+removes entity recurrence by construction.
+
+\section{Corpus and Data Pipeline}\label{sec:corpus}
+
+\subsection{Source Quotas and Label Definitions}
+
+Each corpus snapshot contains 30,000 records from four existing
+sources. The builder samples without replacement within each source,
+selecting rows that satisfy minimum class quotas before filling the
+remaining slots. It uses base seed 42 and source-specific seeds derived
+from the source order. The Perekrestok sample contains at least 1,200
+neutral examples. The MAiDE-up sample contains 3,500 human-authored and
+3,500 AI-generated examples. Table~\ref{tab:source-design} gives the
+source quotas and target definitions. These quotas define a constructed
+benchmark. They provide no estimate of review or class prevalence on
+the source platforms.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Source quotas and label definitions in both snapshots.}
+\label{tab:source-design}
+\begin{tabular}{@{}lrL{0.34\linewidth}L{0.29\linewidth}@{}}
+\toprule
+Source & Rows & Sentiment target & Provenance target \\
+\midrule
+Perekrestok & 10,000 & Rating-derived polarity \citep{perekrestok} & Unlabelled \\
+RuReviews & 3,000 & Source label derived from ratings \citep{rureviews} & Unlabelled \\
+MAiDE-up & 7,000 & Binary source \texttt{Sentiment} tag \citep{ignat2025maide} & Human-authored or AI-generated, from the source field \\
+Wildberries & 10,000 & Rating-derived polarity \citep{wildberries} & Unlabelled \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Perekrestok and Wildberries ratings of 1--2, 3, and 4--5 map to
+negative, neutral, and positive, respectively. The original RuReviews
+labels and the binary MAiDE-up tags retain their source-specific
+meanings. The sentiment task measures agreement with these labels,
+which may differ from independently annotated text polarity. MAiDE-up
+provenance uses the dataset's \texttt{source} field (0 for human, 1 for
+AI). The training interface stores these values as \texttt{authentic}
+and \texttt{fake} in \texttt{authenticity\_label}. In this corpus, those
+values indicate text origin exclusively. The provenance evaluation is
+therefore confined to MAiDE-up hotel reviews.
+
+\subsection{Normalization and Snapshot Comparison}\label{sec:repair-method}
+
+The pipeline converts each review into text, source, language, domain,
+a source-scoped record identifier, available entity identifiers, and
+optional task labels. It checks for empty text and repeated identifiers
+within a source. The original snapshot is
+\repo{data/processed/joint_reviews.article30k.jsonl} and the repaired
+snapshot is \repo{data/processed/joint_reviews.article30k.v2.jsonl}.
+The original RuReviews parser accumulated lines in a buffer until it
+recognized a label. It failed to recognize the source spelling
+\texttt{neautral}, allowing text from an affected row to be appended to
+an adjacent record. The repaired loader parses the tab-separated export
+with support for quoted multiline fields, maps the spelling to
+\texttt{neutral}, and skips empty reviews. The repaired snapshot was
+sampled with the original source quotas.
+
+For each source, we compare class counts in the two JSONL snapshots.
+We join rows by source and record identifier and compare the complete
+parsed payload for matches. This test measures exact record preservation
+under the stored identifiers. The parser assigns RuReviews identifiers
+from parsed row indices, so the identifiers of the two RuReviews exports
+cannot establish a one-to-one map between raw reviews by themselves.
+
+\subsection{System Implementation}
+ReviewGuard exports the two task heads with their shared encoder and
+serves the checkpoint through FastAPI. The browser sends review text
+to \texttt{POST /analyze}. The response includes class labels,
+uncalibrated scores, a truncation flag and research-scope warnings.
+The evaluation in this paper concerns data and model predictions.
+
+\section{Evaluation Method}\label{sec:method}
+
+\subsection{Grouping and Overlap Checks}\label{sec:split-method}
+
+The historical 80/10/10 split uses seed 42. The splitter case-folds
+text, collapses whitespace, and groups identical normalized text
+across all sources before assigning groups to partitions. The
+stratification keys combine the source and available labels of a
+representative row for each group. Size targets apply to groups, so
+record counts can differ from the nominal ratios. Duplicate rows are
+retained within groups.
+
+For each pair of partitions, the audit intersects sets of source-scoped
+record identifiers, exact texts, and normalized texts. A second check
+intersects nonempty product or hotel identifiers and user identifiers,
+each scoped to its source. It counts identifier overlap as a diagnostic
+of entity dependence. The text checks cover exact matches under their
+respective rules. The entity check covers the identifiers available in
+the source metadata. The audit gives no measure of semantic similarity
+or generalization to unseen entities.
+
+To show that entity-disjoint partitions can be built from v2, we also
+generated a product-held-out split with seed 42. It treats records
+sharing a source-scoped product or hotel identifier, together with
+records linked by identical normalized text, as one connected component
+and assigns components to partitions (10\% test, then one ninth of the
+remainder for validation). RuReviews records carry no product identifier
+and are excluded, so this split covers the 27,000 records of the other
+three sources. No model results are reported on it
+(Section~\ref{sec:limitations}).
+
+\subsection{Seen-Versus-Unseen Entity Analysis}\label{sec:entity-method}
+
+Counting shared identifiers shows that entities recur, but not whether
+recurrence changes the scores. We therefore reconstructed the historical
+v1 split, confirmed its partition sizes, refitted the deterministic
+TF--IDF baseline and re-scored the 15 saved XLM-R checkpoints (five seeds
+each of the multitask and two single-task configurations). The re-scored
+means reproduce the archived test Macro-F1 values. Each test record with
+a product or hotel identifier is labelled \emph{seen} if that identifier
+occurs in the training partition and \emph{unseen} otherwise; user
+identifiers, which only Perekrestok provides, are treated the same way.
+RuReviews has no identifiers and is excluded. We report seen-minus-unseen
+Macro-F1 within each source and pooled over sources. Intervals use 2,000
+bootstrap replicates that resample entities within each stratum, with the
+statistic averaged over seeds. Because the sources differ in label rules
+and difficulty, the within-source differences are the relevant
+comparison; the pooled difference also reflects source composition. The
+comparisons are descriptive and not adjusted for multiplicity.
+
+\subsection{Historical Model Comparison}
+
+The classical reference fits a separate class-balanced logistic
+regression for each task using TF--IDF unigrams and bigrams (at most
+50,000 features). Each fit uses only training rows with the target
+label. Transformer configurations use XLM-RoBERTa base
+\citep{conneau2020xlmr}. The multitask model takes the representation of
+the first token, applies dropout, and uses two task-specific MLP heads
+with GELU. The single-task models use the Hugging Face XLM-R sequence
+classification head, which uses tanh and its own dropout placement.
+
+For minibatch $B$, $B_t$ contains its rows with a label for task $t$,
+and $w_{t,c}$ is the class weight estimated from labelled training
+rows. The multitask trainer uses
+\begin{equation}
+\mathcal{L}(B)=\sum_{t:\,|B_t|>0}\frac{1}{2}
+\frac{\sum_{i\in B_t}w_{t,y_i}[-\log p_t(y_i\mid x_i)]}
+     {\sum_{i\in B_t}w_{t,y_i}}.
+\label{eq:masked-objective}
+\end{equation}
+An absent task contributes no term. The coefficient of a present task
+remains $1/2$ when the other task is absent.
+
+The historical runs used a Mac mini M2 Pro with 16 GB unified memory,
+MPS, macOS 26.2 arm64, and Python 3.12.12. The archived configuration
+sets maximum length 192 tokens, batch size 2, four-step gradient
+accumulation, gradient checkpointing, AdamW with learning rate
+$2\times10^{-5}$, weight decay 0.01, linear warm-up over 10\% of steps,
+linear decay, and gradient clipping at norm 1.0. Training used up to
+five epochs with early-stopping patience of two. Both Transformer
+configurations use class-weighted cross-entropy. The multitask loader
+samples with replacement with inverse-source-frequency weights. The
+single-task loaders shuffle rows labelled for the relevant task.
+Multitask checkpoint selection maximizes mean validation Macro-F1
+across tasks. Each single-task checkpoint maximizes its own validation
+Macro-F1. These settings define a comparison of complete training
+configurations. The recorded starting implementation chose the loss
+divisor as the minimum of the nominal window size and the number of
+remaining minibatches. This changed the divisor inside the final
+window. For a final four-minibatch window, the divisors were 4, 3, 2,
+and 1. The current trainers use one divisor per window. The effect of
+this correction on model performance remains unmeasured.
+
+\subsection{Metrics and Uncertainty}
+
+The primary metric is Macro-F1, the arithmetic mean of per-class F1
+over the fixed label set for a given task. Undefined class F1 is set
+to zero. Accuracy is secondary. We report class support alongside
+slice scores and show, where useful, the mean over classes with
+positive support using the same confusion matrix. Source, domain,
+and language slices require at least 25 labelled test records.
+
+The Transformer comparisons use five training seeds (11, 21, 42, 84,
+and 126) on one test partition. We report the mean and sample standard
+deviation across seeds. The classical reference is deterministic under
+the fixed configuration. Paired intervals use 2,000 test-example
+bootstrap replicates. Each replicate uses one set of sampled indices
+for both systems and all matched seed pairs. The statistic is their
+mean Macro-F1 difference. The approximate randomization test uses
+2,000 draws. Within each draw, predictions are independently swapped
+between systems for each example and seed. The test compares the
+absolute seed-averaged difference with its observed value, using a
+plus-one correction for the Monte Carlo $p$-value. Holm adjustment is
+applied to the four Macro-F1 comparisons. These analyses hold the
+fitted models and the corpus split fixed. They treat rows as the
+resampling unit, with uncertainty conditional on the observed test
+and without adjustment for recurring products, hotels, or users.
+
+\subsection{Shared-Test Sensitivity Analysis for the Repair}
+\label{sec:repair-evaluation}
+
+We fit the same class-balanced TF--IDF and logistic-regression sentiment
+pipeline once per 30,000-row snapshot. The vectorizer uses unigrams and
+bigrams with a maximum of 50,000 features. The optimizer has a
+1,000-iteration limit, with random state 42 and one CPU thread.
+Both fits use the same settings. Each pipeline fits its vocabulary
+and classifier to its own training corpus.
+
+We built a single test from the raw RuReviews release and froze its
+membership before either fit. We replayed the legacy parser and checked
+normalized review text, label and ordinal against all 60,602 stored
+legacy outputs. This maps each legacy record to the physical lines it
+consumed, including lines from neutral reviews absorbed into later
+records. We separately parsed the quoted raw export and checked its
+89,999 nonempty records against the corrected export. Using these
+maps, we screened the test candidates against 12 local corpus pools
+covering both training inputs and earlier benchmark and pilot
+material. We excluded raw rows whose lines intersected selected
+legacy spans or whose ordinals occurred in the corrected pools.
+This removed 38,591 raw rows by identity or span.
+
+We then excluded exact normalized texts found among screened rows or
+pool inputs, grouped remaining reviews by normalized text, removed 56
+groups with conflicting labels, and removed 969 groups whose entire
+normalized text occurred as a contiguous whitespace-token sequence
+in a screened text. We sampled 300 unique normalized texts per class
+with seed 42 from the remaining 47,983 candidates. Targets are the
+source's rating-derived labels. The 900 reviews form a class-balanced
+test from the same raw source release and have no product or reviewer IDs.
+
+We evaluate both fitted pipelines on those exact reviews and report
+Macro-F1 and per-class recall, with neutral F1 as a diagnostic. The
+paired percentile intervals for Macro-F1 and neutral recall use 2,000
+resamples, drawn within each target class. Both pipelines use the same
+indices in each replicate. These intervals condition on the fitted
+pipelines and the balanced class design.
+
+\subsection{External Rating-Based Tests}
+
+The same two TF--IDF training procedures were evaluated on two
+separately published datasets. Yandex Geo Reviews contains Russian
+reviews of organizations \citep{yandexgeo}. We selected 22,500 texts,
+7,500 per sentiment class, with one text per source-scoped organization.
+The test preserves the frozen 7,500-review selection and adds 15,000
+reviews from previously unselected organizations. KazSAnDRA Market
+contains marketplace reviews from a Kazakh-oriented dataset
+\citep{kazsandra}. Its 22,500 texts include 1,344 negative, 848 neutral
+and 20,308 positive examples. The selection preserves the earlier
+7,500-review test and adds 15,000 positive reviews. It already contains
+all eligible negative and neutral records in the pinned export, so
+increasing the total does not increase support for these classes. The
+original marketplace identities, product identifiers and per-row
+language labels are not documented in the available export.
+
+Both evaluations map ratings 1--2, 3 and 4--5 to negative, neutral and
+positive. The tests were screened against 16 local prior corpus files
+using case-folded, whitespace-normalized text and direct token
+containment. The test construction also excludes repeated normalized
+texts. Each 22,500-record test contains its previously selected 7,500
+records, which themselves include the original 1,500. The test sets were
+fixed before the present evaluation.
+Intervals use 2,000 paired, class-stratified bootstrap replicates,
+conditional on the two fitted models and the selected class proportions.
+For Yandex each record has a distinct organization. For KazSAnDRA the
+resampling unit is a review text because entity IDs are unavailable.
+
+\subsection{Exploratory Repaired-Snapshot Pilot}
+\label{sec:v2-pilot-method}
+
+We ran one multitask XLM-RoBERTa-base configuration on the repaired
+30,000-record snapshot, using encoder revision
+\texttt{e73636d4f797dec63c3081bb6ed5c7b0bb3f2089}. The run used training
+seed 11, split seed 42, one epoch, class-balanced loss, source-balanced
+sampling, maximum length 192, batch size 2, and four-step gradient
+accumulation on Apple MPS. The split contained 23,990 training, 3,025
+validation, and 2,985 test records. Normalized texts did not overlap
+across partitions. Sentiment was scored on the 2,985 test records;
+provenance was scored on the 702 MAiDE-up records in that partition.
+This pilot has no matched v1 run, single-task arm, or repeated training
+seeds. It is exploratory and does not replace the historical five-seed
+comparison.
+
+\section{Results}\label{sec:results}
+
+\subsection{RQ1. Corpus Composition and the RuReviews Repair}
+
+The raw RuReviews export contains 30,000 entries per class. One positive
+entry has empty text. The legacy export yields 60,602 parsed records
+with 57 neutral labels. The repaired loader yields 89,999 records with
+30,000 neutral labels. In the historical 3,000-row sample, 19 review
+texts still contain the source's literal neutral-label token, and the
+longest text spans 12,778 characters. These observations link the class
+shortfall to a text-parsing defect.
+
+Table~\ref{tab:corpus_versions} compares class support at fixed source
+quotas. All 27,000 records outside RuReviews match by source-scoped ID
+and full parsed contents, including metadata. The repaired RuReviews
+sample contains 1,004 neutral examples (33.47\% of that source), up from
+2 (0.07\%). Across the full corpus, the neutral count rises from 2,030
+to 3,032 (6.77\% to 10.11\%). Figure~\ref{fig:rureviews-repair} shows
+the class redistribution within RuReviews.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Source quotas and sentiment support after normalization and
+sampling. Each count triple is negative, neutral, positive. v1 supplied
+the historical model comparison.}
+\label{tab:corpus_versions}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Source & Records & v1 & v2 \\
+\midrule
+MAiDE-up & 7,000 & 3,522 / 0 / 3,478 & 3,522 / 0 / 3,478 \\
+Perekrestok & 10,000 & 377 / 1,200 / 8,423 & 377 / 1,200 / 8,423 \\
+RuReviews & 3,000 & 1,483 / 2 / 1,515 & 1,026 / 1,004 / 970 \\
+Wildberries & 10,000 & 1,721 / 828 / 7,451 & 1,721 / 828 / 7,451 \\
+\midrule
+Total & 30,000 & 7,103 / 2,030 / 20,867 & 6,646 / 3,032 / 20,322 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.90\linewidth, height=5.1cm,
+    ybar=4pt, bar width=15pt, ymin=0, ymax=1750,
+    ytick={0,500,1000,1500},
+    symbolic x coords={Negative,Neutral,Positive},
+    xtick=data, enlarge x limits=0.25,
+    ylabel={Reviews},
+    ymajorgrids, grid style={gray!20},
+    axis line style={gray!65}, tick style={gray!65},
+    legend style={draw=none,at={(0.5,1.02)},anchor=south,legend columns=2},
+    tick label style={font=\small}, label style={font=\small},
+    nodes near coords, point meta=y,
+    every node near coord/.append style={font=\scriptsize},
+    /pgf/number format/1000 sep={,},
+]
+\addplot[draw=none,fill=auditgray] coordinates
+    {(Negative,1483) (Neutral,2) (Positive,1515)};
+\addplot[draw=none,fill=auditteal] coordinates
+    {(Negative,1026) (Neutral,1004) (Positive,970)};
+\legend{Original corpus (v1),Repaired corpus (v2)}
+\end{axis}
+\end{tikzpicture}
+\caption{RuReviews sentiment counts at the same 3,000-record quota.
+The loader correction changes which rows are available for sampling
+and restores neutral support.}
+\label{fig:rureviews-repair}
+\end{figure}
+
+Both snapshots allocate 23,000 records to Russian e-commerce. The
+RuReviews slice was resampled after normalization. All 6,266 non-Russian
+texts are from MAiDE-up, and the hospitality sample includes 734 Russian
+texts. Language, domain and label
+availability are consequently entangled. All provenance labels come from
+MAiDE-up, with 3,500 records in each class by construction. The auxiliary
+\texttt{authenticity\_subtype} field is set to \texttt{ai\_generated}
+on all 7,000 hotel records in both snapshots, including human-authored
+records. The classifier target is the separate authorship label, so the
+metadata defect leaves the measured target unchanged.
+
+\subsection{RQ2. Text Separation and Entity Recurrence}
+
+Both versions satisfy the three reported cross-partition checks
+(Table~\ref{tab:split_audit}). Duplicate counts are excess rows in the
+corpus, calculated as the total number of rows minus the number of unique
+texts under each representation. They coexist with zero text overlap
+because every repeated normalized text belongs to a single partition.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Audits of the fixed text-grouped splits. Record and text checks
+cover all three partition pairs. Entity counts compare train with test.}
+\label{tab:split_audit}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Audit measure & v1 & v2 \\
+\midrule
+Train / validation / test records & 23,975 / 3,013 / 3,012 & 23,990 / 3,025 / 2,985 \\
+Exact duplicate rows & 521 & 513 \\
+Normalized duplicate rows & 564 & 557 \\
+Source-scoped record ID overlap & 0 & 0 \\
+Exact-text overlap & 0 & 0 \\
+Normalized-text overlap & 0 & 0 \\
+\addlinespace
+Product or hotel IDs in both train and test & 1,438 & 1,441 \\
+User IDs in both train and test & 187 & 190 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The historical split shares 1,438 source-scoped product or hotel IDs
+and 187 source-scoped user IDs between training and test. In the test
+set, 1,948 records (64.7\%) have a product or hotel ID also seen in
+training, and 715 (23.7\%) have a user ID seen in training. These groups
+can overlap. The fractions use all 3,012 test records as the denominator
+and measure recorded ID recurrence. The historical evaluation therefore
+characterizes held-out texts under the corpus's source quotas, with
+substantial recurrence of identifiable entities.
+
+Regenerating the split after the repair also changes partition
+membership. Of the 27,000 identical records from the other sources,
+5,239 move to a different partition. In particular, 1,737 move from
+the original training or validation partition into the regenerated
+test. RuReviews has zero neutral reviews in the original test and
+101 in the regenerated test. Comparing scores across these two
+partitions would mix the effect of changing the training corpus with
+changes in the test examples and class support.
+
+The v2 product-held-out split contains 20,987 training, 2,580 validation
+and 3,433 test records drawn from 11,131 components. Product or hotel
+identifiers, normalized texts and components have zero overlap across
+all three partition pairs. The test contains 618 negative, 268 neutral
+and 2,547 positive labels, and 818 MAiDE-up records (422 human-authored,
+396 AI-generated).
+
+Table~\ref{tab:seen-unseen} shows whether recurrence affected the
+historical scores. For sentiment, all three systems score higher on seen
+than on unseen records when the sources are pooled; for multitask XLM-R
+the pooled difference is $+0.057$ ($[0.013,0.103]$). Within each
+source, however, the XLM-R differences lie between $-0.015$ and $+0.017$
+and every interval includes zero. For XLM-R the pooled gap therefore
+reflects the different source mix of the seen and unseen groups rather
+than a measurable advantage on familiar entities. TF--IDF behaves
+differently on MAiDE-up hotel reviews, where its sentiment Macro-F1 is
+0.156 higher on seen hotels ($[0.056,0.269]$); its Perekrestok and
+Wildberries intervals include zero. Within Perekrestok,
+records by reviewers seen in training score higher for all systems, and
+the single-task interval excludes zero ($+0.119$, $[0.022,0.217]$).
+Provenance shows the largest contrast. TF--IDF reaches 0.914 on hotels
+seen in training and 0.648 on the 40 test reviews of 34 unseen hotels
+($+0.265$, $[0.105,0.431]$). The XLM-R differences are smaller
+($+0.035$ multitask, $+0.029$ single-task) and their intervals include
+zero, but they rest on the same 40 reviews.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Seen-minus-unseen Macro-F1 on the historical v1 test. A record
+is seen if its source-scoped product/hotel (or user) identifier occurs in
+training. XLM-R values average five seeds. MAiDE-up sentiment is scored
+over the fixed three-class label set. Brackets give 95\% entity-cluster
+bootstrap intervals.}
+\label{tab:seen-unseen}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Slice & Seen / unseen & TF--IDF & Multitask XLM-R & Single-task XLM-R \\
+\midrule
+\multicolumn{5}{@{}l}{\emph{Sentiment, product identifier}} \\
+Pooled (3 sources) & 1,948 / 766 & \makecell{$+0.047$\\$[-0.006,0.100]$} & \makecell{$+0.057$\\$[0.013,0.103]$} & \makecell{$+0.055$\\$[0.010,0.100]$} \\
+Perekrestok & 606 / 408 & \makecell{$-0.063$\\$[-0.179,0.052]$} & \makecell{$-0.011$\\$[-0.110,0.087]$} & \makecell{$-0.015$\\$[-0.117,0.084]$} \\
+Wildberries & 682 / 318 & \makecell{$+0.003$\\$[-0.074,0.082]$} & \makecell{$+0.000$\\$[-0.065,0.066]$} & \makecell{$+0.017$\\$[-0.047,0.084]$} \\
+MAiDE-up & 660 / 40 & \makecell{$+0.156$\\$[0.056,0.269]$} & \makecell{$-0.005$\\$[-0.041,0.054]$} & \makecell{$-0.007$\\$[-0.045,0.047]$} \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{Sentiment, user identifier (Perekrestok)}} \\
+Perekrestok & 715 / 299 & \makecell{$+0.057$\\$[-0.098,0.195]$} & \makecell{$+0.074$\\$[-0.025,0.175]$} & \makecell{$+0.119$\\$[0.022,0.217]$} \\
+\addlinespace
+\multicolumn{5}{@{}l}{\emph{Provenance, hotel identifier}} \\
+MAiDE-up & 660 / 40 & \makecell{$+0.265$\\$[0.105,0.431]$} & \makecell{$+0.035$\\$[-0.028,0.123]$} & \makecell{$+0.029$\\$[-0.036,0.118]$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{RQ3a. Historical Performance on the v1 Split}
+
+Table~\ref{tab:main_metrics} summarizes the saved v1 evaluation. The
+test sentiment distribution was 710 negative, 204 neutral, and 2,098
+positive examples. The provenance test consisted of 350 human-authored
+and 350 AI-generated MAiDE-up hotel reviews. Both Transformer
+configurations have higher observed Macro-F1 than TF--IDF in each task.
+Multitask XLM-R has slightly lower means than the single-task
+configurations.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Historical v1 test metrics. XLM-R entries report means and
+sample standard deviations over five training seeds. The classical
+baseline is deterministic in this protocol.}
+\label{tab:main_metrics}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Model & Task & Macro-F1 & Accuracy \\
+\midrule
+TF--IDF + logistic regression & Sentiment & 0.7161 & 0.8320 \\
+Single-task XLM-R & Sentiment & $0.7721 \pm 0.0087$ & $0.8958 \pm 0.0038$ \\
+Multitask XLM-R & Sentiment & $0.7709 \pm 0.0087$ & $0.8950 \pm 0.0047$ \\
+\addlinespace
+TF--IDF + logistic regression & Provenance & 0.8998 & 0.9000 \\
+Single-task XLM-R & Provenance & $0.9571 \pm 0.0088$ & $0.9571 \pm 0.0087$ \\
+Multitask XLM-R & Provenance & $0.9526 \pm 0.0094$ & $0.9526 \pm 0.0094$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The paired comparisons use the same test reviews for both predictions
+(Fig.~\ref{fig:historical-deltas} and Table~\ref{tab:paired_comparisons}).
+Both intervals for the TF--IDF
+comparison lie above zero. Both intervals for the single-task comparison
+span zero. The observed F1 differences give inconclusive evidence about
+a difference between the two Transformer configurations, with no
+prespecified margin for an equivalence or non-inferiority claim.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.82\linewidth, height=5.15cm,
+    xmin=-0.020, xmax=0.082, ymin=0.5, ymax=4.5,
+    xtick={-0.02,0,0.02,0.04,0.06,0.08}, scaled x ticks=false,
+    ytick={1,2,3,4},
+    yticklabels={Provenance / TF--IDF,Provenance / single-task,
+                Sentiment / TF--IDF,Sentiment / single-task},
+    xlabel={Macro-F1 difference (multitask minus comparator)},
+    xmajorgrids, grid style={gray!20},
+    axis line style={gray!65}, tick style={gray!65},
+    tick label style={font=\small}, label style={font=\small},
+    xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+]
+\draw[densely dashed, gray!85] (axis cs:0,0.5) -- (axis cs:0,4.5);
+\draw[auditteal,very thick] (axis cs:0.0305,1) -- (axis cs:0.0749,1);
+\draw[auditgray,very thick] (axis cs:-0.0109,2) -- (axis cs:0.0020,2);
+\draw[auditteal,very thick] (axis cs:0.0337,3) -- (axis cs:0.0732,3);
+\draw[auditgray,very thick] (axis cs:-0.0105,4) -- (axis cs:0.0081,4);
+\addplot[only marks,mark=*,mark size=2pt,auditblue] coordinates
+    {(0.0528,1) (-0.0046,2) (0.0548,3) (-0.0013,4)};
+\end{axis}
+\end{tikzpicture}
+\caption{Historical paired Macro-F1 differences and 95\% example-level
+bootstrap intervals on the original split. The dashed line marks zero.}
+\label{fig:historical-deltas}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Paired differences in historical v1 Macro-F1. Differences are
+multitask minus comparator. Intervals use 2,000 example-level bootstrap
+resamples and condition on the fitted models. The unadjusted $p$ values
+come from 2,000 approximate-randomization iterations. The final column
+applies Holm correction across the four displayed comparisons.}
+\label{tab:paired_comparisons}
+\begin{tabular}{@{}llrccc@{}}
+\toprule
+Task & Comparator & $\Delta$ & 95\% CI & $p$ & Holm $p$ \\
+\midrule
+Sentiment & Single-task & $-0.0013$ & $[-0.0105,~0.0081]$ & 0.8016 & 0.8016 \\
+Sentiment & TF--IDF & $+0.0548$ & $[0.0337,~0.0732]$ & 0.0005 & 0.0020 \\
+Provenance & Single-task & $-0.0046$ & $[-0.0109,~0.0020]$ & 0.1829 & 0.3658 \\
+Provenance & TF--IDF & $+0.0528$ & $[0.0305,~0.0749]$ & 0.0005 & 0.0020 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Multitask neutral F1 was $0.5041 \pm 0.0205$, compared with 0.8630 for
+negative and 0.9456 for positive. For seed 42, 112 of the 204 neutral
+test reviews were classified correctly, 61 as positive and 31 as
+negative. These counts quantify the errors without identifying their
+linguistic causes. On the RuReviews slice, the neutral class had zero
+support, which caps the reported three-class Macro-F1 at $2/3$ under the
+fixed-label scoring rule. This slice cannot quantify neutral-class
+performance on RuReviews. In the same seed's provenance confusion
+matrix, 31 of 350 human-authored texts were labelled AI-generated and
+13 of 350 AI-generated texts were labelled human-authored.
+
+\subsection{RQ3b. Sensitivity to Replacing the Training Snapshot}
+\label{sec:sensitivity-results}
+
+On the 900-review common test, the TF--IDF pipeline fitted to v2
+reaches Macro-F1 0.6658, compared with 0.5844 for v1
+(Table~\ref{tab:repair-performance}). The paired difference is
+$+0.0814$ with a 95\% interval of $[0.0485,0.1159]$. Neutral recall
+rises by 0.6233 ($[0.5733,0.6767]$), and neutral F1 rises by 0.3751.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{TF--IDF sentiment performance on the shared, balanced
+RuReviews test (300 texts per class). Differences are v2 minus v1,
+computed before rounding.}
+\label{tab:repair-performance}
+\begin{tabular}{@{}lrrrc@{}}
+\toprule
+Metric & v1 & v2 & Difference & Paired 95\% interval \\
+\midrule
+Macro-F1 & 0.5844 & 0.6658 & $+0.0814$ & $[0.0485,~0.1159]$ \\
+Neutral recall & 0.1433 & 0.7667 & $+0.6233$ & $[0.5733,~0.6767]$ \\
+Neutral F1 & 0.2318 & 0.6069 & $+0.3751$ & \textemdash \\
+Negative recall & 0.8800 & 0.5267 & $-0.3533$ & \textemdash \\
+Positive recall & 0.9233 & 0.6833 & $-0.2400$ & \textemdash \\
+Accuracy & 0.6489 & 0.6589 & $+0.0100$ & \textemdash \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The improvement is uneven across classes. The model trained on v2
+predicts neutral on 458 of 900 reviews, up from 71 for v1. It correctly
+classifies 230 of 300 neutral texts, up from 43. At the same time, it
+classifies 137 negative and 91 positive texts as neutral, up from 20 and
+8. The shift increases neutral recall while reducing its precision from
+0.6056 to 0.5022 and reducing recall for both other classes. Accuracy
+increases by 0.0100. The larger Macro-F1 change reflects the
+redistribution of errors among classes.
+
+\subsection{External Transfer of the Corpus Comparison}
+
+Table~\ref{tab:external} compares the two fitted pipelines on the
+external tests. On Yandex, the paired Macro-F1 difference is small
+($+0.0043$); the lower bound of its $95\%$ interval rounds to zero, so the
+evidence for a change is weak. On KazSAnDRA,
+the difference is $+0.0022$ and its interval includes zero.
+
+The KazSAnDRA scores are dominated by vocabulary coverage. Of its 22,500
+texts, 15,523 (69.0\%) contain no term from the v1 vocabulary and 15,521
+contain none from the v2 vocabulary; on Yandex the corresponding count is
+2 for each pipeline. For a featureless text, logistic regression returns
+the same class determined by the intercepts alone. Most KazSAnDRA
+predictions therefore carry no information from the review text, and
+the Macro-F1 of about 0.33 is close to that of a constant prediction.
+This test says little about how either training snapshot transfers to
+these marketplace reviews; it mainly shows that both lexical
+vocabularies, fitted to the Russian- and English-language corpus, fail
+to cover most of its texts.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{TF--IDF sentiment Macro-F1 on the 22,500-review external tests.
+The difference is v2 minus v1, with paired class-stratified
+bootstrap intervals conditional on the fitted models.}
+\label{tab:external}
+\begin{tabular}{@{}lrrrc@{}}
+\toprule
+Test & Rows & v1 & v2 & Difference (95\% CI) \\
+\midrule
+Yandex Geo & 22,500 & 0.6461 & 0.6504 & $+0.0043$ $[0.0000,0.0081]$ \\
+KazSAnDRA Market & 22,500 & 0.3299 & 0.3320 & $+0.0022$ $[-0.0020,0.0063]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exploratory Run on the Repaired Snapshot}
+\label{sec:v2-pilot-results}
+
+The one-seed v2 pilot reached sentiment Macro-F1 0.7702 and accuracy
+0.8747 on 2,985 test reviews. The test contained 663 negative, 306
+neutral, and 2,016 positive labels. On the 702 MAiDE-up hotel reviews,
+the same run reached provenance Macro-F1 0.9315 and accuracy 0.9316,
+with 351 examples in each class (Table~\ref{tab:v2-pilot}). These are
+single-run point estimates; no seed-based uncertainty interval is
+available. The provenance result applies only to MAiDE-up.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Exploratory multitask XLM-R results on the repaired v2 split.
+One training seed and one epoch; no v1 or single-task run was paired
+with this pilot.}
+\label{tab:v2-pilot}
+\begin{tabular}{@{}lrlcc@{}}
+\toprule
+Task & Test support & Class support & Macro-F1 & Accuracy \\
+\midrule
+Sentiment & 2,985 & 663 / 306 / 2,016 & 0.7702 & 0.8747 \\
+Provenance (MAiDE-up) & 702 & 351 / 351 & 0.9315 & 0.9316 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pilot was trained and evaluated on the repaired snapshot with a
+regenerated split. Its scores cannot be subtracted from the historical
+v1 averages to estimate the effect of the corpus repair: the training
+budget (one epoch rather than up to five with early stopping), seed
+count, and evaluated split differ.
+
+\section{Discussion}\label{sec:discussion}
+
+Table~\ref{tab:audit-protocol} collects the checks used in this study as
+a protocol that can be applied to other multi-source corpora. Each row
+states what the check found here and how the finding changes the
+interpretation of a score. Source-level class counts caught a parser
+defect that corpus size alone would miss. Entity counts qualified an
+apparently clean text split, and scoring seen and unseen entities
+separately showed where that recurrence matters.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Audit checks, what they found in ReviewGuard, and their
+consequence for interpretation.}
+\label{tab:audit-protocol}
+\begin{tabularx}{\linewidth}{@{}L{0.25\linewidth}L{0.31\linewidth}Y@{}}
+\toprule
+Check & Finding in ReviewGuard & Consequence \\
+\midrule
+Class support per source across snapshots & RuReviews neutral 2 $\rightarrow$ 1,004 at a fixed 3,000-record quota & Equal corpus size does not imply equal label support \\
+Record-level join of snapshots & 27,000 records identical by ID and payload & The change is confined to one source \\
+Metadata field consistency & \texttt{authenticity\_subtype} is \texttt{ai\_generated} on all 7,000 hotel records & Metadata defect; the classifier target is unaffected \\
+Text overlap across partitions (ID, exact, normalized) & Zero in both snapshots & Texts are held out \\
+Entity identifiers shared by train and test & 1,438 product/hotel and 187 user IDs; 64.7\% of test records have a seen product/hotel & The test measures performance on largely familiar entities \\
+Seen-versus-unseen scoring & XLM-R within-source differences near zero; TF--IDF $+0.265$ (provenance) and $+0.156$ (sentiment) on seen hotels & Recurrence matters most for the lexical model on hotel reviews \\
+Partition stability after regeneration & 5,239 unchanged records move partition & Scores on the two splits are not comparable \\
+Vocabulary coverage on external tests & 69\% of KazSAnDRA texts have no TF--IDF feature & That external score is largely uninformative \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The shared-test diagnostic keeps the training procedure and evaluation
+set fixed while changing the corpus version. This comparison includes
+both repaired text parsing and the change in the 3,000 sampled
+RuReviews records. A label-only intervention would require matching
+raw reviews before altering their labels. To test the effect on
+Transformer performance, the one-seed v2 pilot shows that the repaired
+corpus can be used in the current trainer, but it does not estimate the
+repair effect. That question requires the same training implementation
+on both versions, paired seeds, the same optimization budget and
+checkpoint rule, and a common frozen three-class test.
+The smaller external differences show that the same-source change
+does not determine the change on every evaluation set.
+
+Parameter sharing is a different question. The historical Transformer
+arms differ in classifier heads, source sampling, training exposure
+and checkpoint selection. A matched comparison would fix those
+choices across arms and use a fresh test. The common-label MAiDE-up subset
+has only negative and positive sentiment labels, so a matched study on
+that subset would address binary sentiment and hotel-review provenance.
+
+\section{Limitations and Threats to Validity}\label{sec:limitations}
+
+Fixed source quotas and heterogeneous label-generation rules constrain
+the interpretation of aggregate F1. Most e-commerce sentiment labels
+derive from ratings or an automatic source rule. Provenance scores
+measure agreement with MAiDE-up's human-authored/AI-generated labels
+in the hotel domain. Evaluation on unfamiliar entities, sources or
+generators requires a test designed for that condition.
+
+The v1 test was fixed across seeds, and the paired intervals resample
+reviews rather than entities. These results therefore omit uncertainty
+from selecting a different set of products, hotels, or users. The v2
+product-held-out partition excludes RuReviews because product IDs are
+absent. It was generated after the exploratory pilot
+(Section~\ref{sec:v2-pilot-method}), which trained on the ordinary
+text-grouped v2 split. Matching source-scoped record IDs shows that
+2,718 of the 3,433 product-held-out test records were in that pilot's
+training partition, 348 in its validation partition and 367 in its
+test partition. The product split therefore demonstrates construction of
+entity-disjoint partitions within v2 but is no longer an unseen test
+for models developed on this corpus. A fresh test is needed for a
+confirmatory model comparison. The additional repaired-corpus run uses
+one seed and one epoch and has no v1 or single-task comparator. Its
+regenerated test is not paired with the historical v1 test, so the two
+sets of Transformer scores do not identify a corpus-repair effect. The
+run also inherits the corpus-level mixture of domains and languages,
+while authenticity evaluation remains confined to one source.
+
+The diagnostic uses the same RuReviews release as training and
+selects equal numbers of rating-derived labels per class. The screening
+checks source-line spans, normalized text identity and full token
+containment. Paraphrases and entity dependence can still remain.
+The resulting numbers describe the behavior of two fitted TF--IDF
+pipelines on this balanced test. Uncertainty from other sources,
+natural class prevalence and alternative model families lies outside
+this comparison.
+
+The two external tests use rating-derived targets rather than independent
+human sentiment annotations. Their constructed class distributions do
+not estimate platform prevalence. The KazSAnDRA export does not provide
+product IDs or establish that its marketplaces are distinct from every
+earlier source. Direct text screening does not eliminate paraphrases.
+The earlier 7,500-review tests were inspected before the latest
+expansion, so these 22,500-review results remain exploratory and include
+those prior records. KazSAnDRA adds only positive examples because the
+pinned export contains no further eligible negative or neutral records;
+its larger total therefore does not increase support for those classes.
+About 69\% of KazSAnDRA texts receive no TF--IDF features under either
+vocabulary, so this test is largely uninformative for the lexical
+pipelines; a subword model would be required to assess transfer to it.
+
+The recorded starting code exhibits a gradient-accumulation defect,
+and the complete source state of the historical runs is unavailable.
+Their aggregate reports support point metrics and confusion-matrix
+checks. Probability calibration and service-level outcomes such as
+latency, resource use and human-review effectiveness require dedicated
+measurements.
+
+\section{Conclusion}\label{sec:conclusion}
+
+Auditing two equally sized corpus versions revealed a large change in class
+support within one source. Correcting RuReviews normalization increased
+the number of neutral examples in its sampled portion from 2 to 1,004,
+while the 27,000 records from the other three sources matched across
+versions. Grouping by normalized text eliminated observable text overlap
+between partitions. Repeated product, hotel and user IDs limit the
+original test to a within-corpus assessment.
+
+On a common RuReviews test, refitting TF--IDF on the repaired snapshot
+improved Macro-F1 by 0.0814 and recovered more neutral reviews, with
+lower negative and positive recall. In the historical evaluation,
+both Transformer configurations exceeded TF--IDF, and the paired
+intervals for single-task versus multitask differences included zero.
+On the expanded Yandex and KazSAnDRA tests, TF--IDF differences were
+smaller and depended on the evaluation source and its class mix.
+The one-seed v2 Transformer pilot reports Macro-F1 0.7702 for sentiment
+and 0.9315 for MAiDE-up provenance, but it does not provide a paired
+estimate against v1. A paired multi-seed comparison with a common test
+is still needed to estimate the repair effect for the Transformer.
+
+\section*{Data Availability and Reproducibility}
+
+The processed corpora have SHA-256 digests
+\repo{a296cf7bb8cb0dbb3eebd8a0cc9c478422e9f5959836bc4d20915f9f81c9c5fc}
+(original) and
+\repo{9467a71a8f3eb0909a13bc4d2f2a28e19e35b323e5686129454f4f887d3d87d1}
+(corrected). The corpus builder, normalization code and split audits
+are in \repo{scripts/build_article_benchmark.py},
+\repo{src/reviewguard/data/pipeline.py} and \repo{reports/audit/}.
+The product-held-out split audit is
+\repo{reports/group-heldout/article30k-v2-product-seed42-summary/audit.json}.
+The seen-versus-unseen analysis is \repo{scripts/analyze_entity_recurrence.py};
+its aggregate output \repo{reports/entity-recurrence/v1_seen_unseen.json}
+contains no review text or raw identifiers.
+The local corpora and checkpoint weights are held outside the
+Git-tracked release. Source files must be accessed subject to their
+respective data terms.
+
+The historical release manifest and configuration snapshot are in
+\repo{reports/multiseed/article30k-m2pro-retry1/}. The associated preflight
+record identifies starting commit \repo{64cf0a580d4a28434454aba763bec51ff052c689}
+and a modified working tree. The used-config SHA-256 is
+\repo{70352429b1ad2c1b1109752362936212858e355ad5227a0aa81bc28eb5a9ded3}.
+The record preserves configuration and environment details but lacks the
+full historical source diff, a complete dependency lock and an immutable
+model and tokenizer revision. The commit and config hashes therefore
+identify only part of the training state.
+
+The exploratory repaired-snapshot pilot uses
+\repo{configs/model.article30k.v2-pilot.yaml}. Its test and validation
+metrics are recorded in
+\repo{models/multiseed/article30k-v2-random-pilot/multitask/seed-11/train_report.json};
+the preflight record is
+\repo{reports/preflight/article30k-v2-pilot-pinned.json}. This records
+the repaired input digest, configuration digest, encoder revision, MPS
+runtime and split supports. The source tree was dirty during the run,
+and the single-seed, single-epoch result is exploratory rather than a
+replicated comparison.
+
+The evidence audit \repo{scripts/audit_manuscript_evidence.py} verifies
+the historical input digest and recomputes Accuracy and Macro-F1 from
+the confusion matrices in 20 saved model--seed reports, including
+repeated entries for the deterministic baseline. This checks
+arithmetic and artifact consistency. The recorded pairwise intervals
+and randomization results come from the historical statistical report.
+
+The external-test builders and evaluation script are in
+\repo{scripts/build_yandex_geo_external_test.py},
+\repo{scripts/build_kazsandra_market_external_test.py}, and
+\repo{scripts/evaluate_external_sentiment_tests.py}. Aggregated scores,
+class supports, hashes and selection details for the 22,500-review
+tests are recorded in \repo{reports/external-tests/tfidf_comparison_22500.json},
+\repo{reports/external-tests/yandex_geo_22500_manifest.json} and
+\repo{reports/external-tests/kazsandra_market_22500_manifest.json}.
+The KazSAnDRA source archives are
+available from the authors' pinned public repository revision recorded
+in the manifest. The evaluation preserves local review texts separately
+from the aggregate reports.
+
+The TF--IDF diagnostic is implemented in
+\repo{scripts/audit_rureviews_repair_sensitivity.py}. With the research
+dependencies installed, run the script from the repository root with
+\texttt{PYTHONPATH=src}. Its aggregate output,
+\repo{reports/audit/rureviews_repair_sensitivity.json}, records
+the input and code hashes, runtime versions, exclusion counts, holdout
+identity digest, confusion matrices, and bootstrap settings. The
+artifact contains no review texts or raw identifiers.
+
+\section*{Ethics Statement}
+
+The study uses existing research datasets and recruited no participants.
+The text may contain personal information. This manuscript includes
+aggregate counts and model results. Privacy review and source-specific
+permissions apply to any redistribution of review records. The
+Wildberries dataset card specifies CC BY-NC-SA 4.0 \citep{wildberries},
+and the MAiDE-up paper describes educational and research use
+\citep{ignat2025maide}. The provenance prediction is a signal for research
+and human review. Its observed errors limit its use in decisions about
+individual authors.
+
+\section*{CRediT Author Contributions}
+
+\textbf{Dias Kazikhanov} contributed conceptualization, methodology,
+software, data curation, formal analysis, validation, visualization,
+original drafting, and review and editing.
+\textbf{Aigul Meirmanova} contributed supervision.
+
+\section*{Funding and Conflict of Interest}
+
+This research received no external funding. The authors declare no
+conflict of interest.
+
+\section*{AI Use Disclosure}
+
+Generative AI assisted manuscript restructuring and language drafting.
+Numerical claims in the revision were checked against the local corpus
+snapshots and research artifacts. The authors are responsible for the
+manuscript, interpretation and disclosures.
+
+{\small
+\bibliographystyle{unsrtnat}
+\bibliography{article_improved_en_meirmanova_reviewed_v2}
+}
+
+\end{document}

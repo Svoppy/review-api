@@ -1,4 +1,60 @@
 {
+  "entity_overlap_audit": {
+    "interpretation": "Exact normalized-text overlap and metadata-entity overlap are distinct. A shared product/hotel or user identifier indicates entity overlap, not by itself text duplication, train-test contamination, or proven leakage. Identifiers are compared only within source because namespaces may collide across datasets.",
+    "pairwise": {
+      "train_vs_test": {
+        "metadata_entity_overlap": {
+          "product_or_hotel_id": {
+            "records_in_left_with_shared_entity": 6912,
+            "records_in_right_with_shared_entity": 1948,
+            "shared_source_scoped_entities": 1438
+          },
+          "user_id": {
+            "records_in_left_with_shared_entity": 4757,
+            "records_in_right_with_shared_entity": 715,
+            "shared_source_scoped_entities": 187
+          }
+        },
+        "normalized_text_overlap": 0
+      },
+      "train_vs_valid": {
+        "metadata_entity_overlap": {
+          "product_or_hotel_id": {
+            "records_in_left_with_shared_entity": 6807,
+            "records_in_right_with_shared_entity": 1963,
+            "shared_source_scoped_entities": 1492
+          },
+          "user_id": {
+            "records_in_left_with_shared_entity": 4829,
+            "records_in_right_with_shared_entity": 702,
+            "shared_source_scoped_entities": 192
+          }
+        },
+        "normalized_text_overlap": 0
+      },
+      "valid_vs_test": {
+        "metadata_entity_overlap": {
+          "product_or_hotel_id": {
+            "records_in_left_with_shared_entity": 848,
+            "records_in_right_with_shared_entity": 863,
+            "shared_source_scoped_entities": 510
+          },
+          "user_id": {
+            "records_in_left_with_shared_entity": 589,
+            "records_in_right_with_shared_entity": 608,
+            "shared_source_scoped_entities": 99
+          }
+        },
+        "normalized_text_overlap": 0
+      }
+    },
+    "split_seed": 42,
+    "split_sizes": {
+      "test": 3012,
+      "train": 23975,
+      "valid": 3013
+    }
+  },
   "rows": [
     {
       "baseline_macro_f1_mean": 0.7160613003914441,

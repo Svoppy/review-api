@@ -1,0 +1,114 @@
+{
+  "dataset_id": "d0rj/geo-reviews-dataset-2023",
+  "dataset_revision": "02366bc66bd43aa69e707747487ec8f3c22cac84",
+  "dataset_card": "https://huggingface.co/datasets/d0rj/geo-reviews-dataset-2023",
+  "license": "MIT",
+  "collection_purpose": "academic research; separate domain-shift sentiment corpus, not e-commerce authenticity training data",
+  "retrieved_at_utc": "2026-10-19T12:37:38.218401+00:00",
+  "input_rows_read": 500000,
+  "output_rows": 499800,
+  "excluded_empty_or_invalid_rating_rows": 200,
+  "rating_counts_in_input": {
+    "0": 200,
+    "1": 34351,
+    "2": 12088,
+    "3": 21686,
+    "4": 41160,
+    "5": 390515
+  },
+  "sentiment_counts_after_mapping": {
+    "negative": 46439,
+    "neutral": 21686,
+    "positive": 431675
+  },
+  "sentiment_mapping": "rating 1-2=negative, 3=neutral, 4-5=positive; rating 0 excluded",
+  "exact_duplicate_rows": 139,
+  "normalized_duplicate_rows": 144,
+  "unique_organization_groups": 275679,
+  "pii_redactions_email_or_phone_matches": 4552,
+  "top_20_rubrics": [
+    [
+      "Гостиница",
+      42218
+    ],
+    [
+      "Ресторан",
+      14613
+    ],
+    [
+      "Кафе",
+      12360
+    ],
+    [
+      "Супермаркет",
+      8892
+    ],
+    [
+      "Магазин продуктов",
+      5288
+    ],
+    [
+      "Музей",
+      5002
+    ],
+    [
+      "Быстрое питание",
+      4902
+    ],
+    [
+      "Ресторан;Кафе",
+      4551
+    ],
+    [
+      "Супермаркет;Магазин продуктов",
+      4538
+    ],
+    [
+      "Пункт выдачи",
+      4315
+    ],
+    [
+      "Аптека",
+      4114
+    ],
+    [
+      "Парк культуры и отдыха",
+      3775
+    ],
+    [
+      "Достопримечательность",
+      3756
+    ],
+    [
+      "Торговый центр",
+      3746
+    ],
+    [
+      "Кафе;Ресторан",
+      3665
+    ],
+    [
+      "Стоматологическая клиника",
+      3591
+    ],
+    [
+      "База, дом отдыха",
+      3486
+    ],
+    [
+      "Торговый центр;Развлекательный центр",
+      3404
+    ],
+    [
+      "Жилой комплекс",
+      2980
+    ],
+    [
+      "Санаторий",
+      2928
+    ]
+  ],
+  "privacy": "organization name/address are not retained; group IDs are truncated SHA-256 digests; user IDs are not present",
+  "output_path": "data/processed/yandex_geo_reviews.jsonl",
+  "output_sha256": "c4cea70ca2f9cfb2ad6bb10955581cfc25d1734616718ee929b63de36c87eff0"
+}

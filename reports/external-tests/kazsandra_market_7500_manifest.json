@@ -1,0 +1,155 @@
+{
+  "acquisition_protocol": "Pool the publisher's original imbalanced score classification train, validation and test archives for a new ReviewGuard-external test. Keep the original text.",
+  "class_support": {
+    "negative": 1344,
+    "neutral": 848,
+    "positive": 5308
+  },
+  "comparison_scope": "Transfer to a separately published item-review dataset with rating-derived target labels. The release provides review-level identifiers.",
+  "cross_corpus_overlap": {
+    "containment_rule": "Whole candidate occurs in prior text, or whole prior text occurs in candidate and has at least eight tokens and at least 80% of the candidate's token count.",
+    "exact_normalized_selected_matches": 0,
+    "normalization": "Casefold and collapse whitespace for overlap screening. Keep the publisher's original text in the frozen records.",
+    "reference_unique_normalized_texts": 656357,
+    "screened_containment_selected_matches": 0
+  },
+  "dataset_id": "kazsandra_market",
+  "eligible_class_support": {
+    "negative": 1344,
+    "neutral": 848,
+    "positive": 26654
+  },
+  "exclusions_before_sampling": {
+    "blank_rows": 0,
+    "conflicting_label_duplicate_rows": 146,
+    "exact_normalized_reference_rows": 0,
+    "reference_containment_texts": 1,
+    "same_label_duplicate_rows": 104
+  },
+  "expansion": {
+    "added_class_support": {
+      "negative": 844,
+      "neutral": 348,
+      "positive": 4808
+    },
+    "added_rows": 6000,
+    "original_rows_preserved_as_byte_prefix": 1500,
+    "original_test_rows": 1500,
+    "original_test_sha256": "7c6e8bcb0be603c911a0f3689cbbb117060e51f2da190cf814397b86f25dc81e"
+  },
+  "group_kind": null,
+  "id_prefix_semantics": "The publisher supplies these custom_id prefixes without documenting their provider or product identity.",
+  "label_basis": "original review stars, recovered as encoded score-classification label + 1",
+  "language_audit": {
+    "orthography_counts_market_export": {
+      "kazakh_specific_cyrillic_present": 28489,
+      "no_cyrillic": 73,
+      "other_cyrillic_present": 535
+    },
+    "orthography_counts_test": {
+      "kazakh_specific_cyrillic_present": 7313,
+      "no_cyrillic": 21,
+      "other_cyrillic_present": 166
+    },
+    "orthography_note": "Disjoint categories based on character presence. The audit describes orthography.",
+    "row_language_available": false,
+    "upstream_note": "The authors describe a Kazakh-oriented collection with Kazakh–Russian code-switching and Cyrillic/Latin orthography variation."
+  },
+  "market_export_class_support": {
+    "negative": 1377,
+    "neutral": 896,
+    "positive": 26824
+  },
+  "market_export_id_prefix_support": {
+    "fli": 1801,
+    "kas": 27296
+  },
+  "market_export_rows": 29097,
+  "rating_mapping": {
+    "1-2": "negative",
+    "3": "neutral",
+    "4-5": "positive"
+  },
+  "reference_file_sha256": {
+    "data/processed/joint_reviews.article20k.jsonl": "6c73690a618f59b4d8708f1813506e52c1f95e6b09bfd9accf41e685662e90a7",
+    "data/processed/joint_reviews.article30k.jsonl": "a296cf7bb8cb0dbb3eebd8a0cc9c478422e9f5959836bc4d20915f9f81c9c5fc",
+    "data/processed/joint_reviews.article30k.v2.jsonl": "9467a71a8f3eb0909a13bc4d2f2a28e19e35b323e5686129454f4f887d3d87d1",
+    "data/processed/joint_reviews.article30k.v2.matched-both-labels.jsonl": "35cb5b1e53912d671cb0c9f7b10332882ada68e72c8e10b0a951935fba2b21fa",
+    "data/processed/joint_reviews.article80k.candidate.jsonl": "d730951345508e53031a4069dbf1e988983fd8903f6e453692e1ed112ac9d9ec",
+    "data/processed/joint_reviews.balanced6k.jsonl": "67c52e97141488c6d5eb4fb2f74837bdd5fcf8dc26f1dbcf7c73e488367ec719",
+    "data/processed/joint_reviews.current.jsonl": "5ea278a3f8e1a44c67c0684e00902cb14aed1c57542cc42584659e902ba35121",
+    "data/processed/joint_reviews.maide7k.jsonl": "1ea8c1b7fcb40b3edd5ee4582b6ed9997385c14445d8502649cad289951b6f6d",
+    "data/processed/joint_reviews.pilot.jsonl": "eb34be692d0055f260262f7aa221fdc1c4087bf7f89c7adf4a3f8da865096e38",
+    "data/processed/joint_reviews.pilot1k.jsonl": "ba75644e212b927f971dc76e4f34300139fc99058d9c1891d97f93015f13cf12",
+    "data/processed/learning_curves/joint_reviews.article20k.1000.jsonl": "861afb6c13f0e01246fbca557c6adf02091ab7b2ff8c76165d9ea0e199840077",
+    "data/processed/learning_curves/joint_reviews.article20k.2000.jsonl": "42c319cbbbe2d1cb2fea40f13a638735e4ef0aff971424d30988210295931f1a",
+    "data/processed/learning_curves/joint_reviews.article20k.500.jsonl": "cde58f7201aa21fa700f5a4ae42e48b577bff3451947787490dc4457b88d52d2",
+    "data/processed/learning_curves/joint_reviews.article20k.5000.jsonl": "038ed650accdcaa5f789daef2d6390468f4e5454e5f71f4e285e598a9336459c",
+    "data/processed/rureviews.jsonl": "b13411df9ea30100bb7afbc4a45862d92b06d4bbae310836add46a9a702a98fc",
+    "data/processed/rureviews.v2.jsonl": "1655cbf6cb8a24ea891a61d8d992bb34b035671d376f0d551ec6f579cfce6ad3"
+  },
+  "selected_archive_support": {
+    "06_sc_train_ib": 5940,
+    "09_sc_valid": 760,
+    "10_sc_test": 800
+  },
+  "selection_protocol": "Preserve the original 1,500 frozen rows in order. Append all remaining eligible negative and neutral reviews. Use a new Python Random(seed) generator to sample the remaining positive reviews from records sorted by publisher review ID and shuffle only the appended rows.",
+  "selection_seed": 42,
+  "source_export_note": "Available Market rows across original imbalanced score-classification archives; the paper's 30,289/913 raw Market and three-star counts precede this export.",
+  "test_id_prefix_support": {
+    "fli": 466,
+    "kas": 7034
+  },
+  "test_rows": 7500,
+  "test_sha256": "ff90ff0677b7bdad940ca6263e13ba757bd847120dc29a1152374e24b6e8de3a",
+  "upstream": {
+    "archives": {
+      "06_sc_train_ib": {
+        "csv_member": "06_sc_train_ib.csv",
+        "market_rating_support": {
+          "1": 825,
+          "2": 277,
+          "3": 717,
+          "4": 2172,
+          "5": 19287
+        },
+        "sha256": "70ff171a8d600c6ce89597cb68b968fb1d500a350a3c84a92879c6a0a0fabd5e",
+        "unfiltered_csv_rows": 140126,
+        "url": "https://raw.githubusercontent.com/IS2AI/KazSAnDRA/d769cf7f7bd62b59f88915508d4bc062310b54d6/dataset/06_sc_train_ib.zip"
+      },
+      "09_sc_valid": {
+        "csv_member": "09_sc_valid.csv",
+        "market_rating_support": {
+          "1": 103,
+          "2": 34,
+          "3": 89,
+          "4": 272,
+          "5": 2411
+        },
+        "sha256": "06031177d1423d4bb44a459e5bf051aa6daac222fa80f022dd6f2a929a362005",
+        "unfiltered_csv_rows": 17516,
+        "url": "https://raw.githubusercontent.com/IS2AI/KazSAnDRA/d769cf7f7bd62b59f88915508d4bc062310b54d6/dataset/09_sc_valid.zip"
+      },
+      "10_sc_test": {
+        "csv_member": "10_sc_test.csv",
+        "market_rating_support": {
+          "1": 103,
+          "2": 35,
+          "3": 90,
+          "4": 271,
+          "5": 2411
+        },
+        "sha256": "f1456fdda61257b5dc5eb26d86b39273e627fa30cd7b1bb63f5f9795dd34f57e",
+        "unfiltered_csv_rows": 17516,
+        "url": "https://raw.githubusercontent.com/IS2AI/KazSAnDRA/d769cf7f7bd62b59f88915508d4bc062310b54d6/dataset/10_sc_test.zip"
+      }
+    },
+    "collection_period_reported_by_authors": "September 2022 to September 2023",
+    "domain": "Market reviews manually collected from online marketplaces by the publisher",
+    "license": "CC-BY-4.0 per the authors' LREC-COLING 2024 paper",
+    "marketplace_names": "not disclosed in the publisher's paper or CSV metadata",
+    "paper": "https://aclanthology.org/2024.lrec-main.844/",
+    "repository": "https://github.com/IS2AI/KazSAnDRA",
+    "revision": "d769cf7f7bd62b59f88915508d4bc062310b54d6"
+  }
+}

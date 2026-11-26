@@ -17,7 +17,6 @@
 \usepackage{xurl}
 \usepackage{ragged2e}
 \usepackage{titlesec}
-\newcounter{none} % keeps Pandoc's unnumbered longtable wrapper valid
 
 \hypersetup{
   colorlinks=true,
@@ -25,7 +24,7 @@
   citecolor=black,
   urlcolor=blue,
   breaklinks=true,
-  pdftitle={Development of a Multitask Transformer-Based Model and Web System for Joint Sentiment Analysis and AI-Generated Review Provenance Classification},
+  pdftitle={Construction and Methodological Audit of a Partially Labelled Multilingual Review Corpus},
   pdfauthor={Dias Kazikhanov and Aigul Meirmanova}
 }
 
@@ -44,19 +43,19 @@
 \begin{document}
 
 \begin{center}
-{\small UDC 004.021\par}
+{\small UDC 004.912\par}
 \vspace{0.35em}
 {\bfseries\itshape Dias Kazikhanov,} Master's student, School of Software Engineering, Astana IT University, Astana, Kazakhstan\par
 {\itshape Aigul Meirmanova,} PhD, Postdoctoral Researcher, Assistant Professor, School of Software Engineering, Astana IT University, Astana, Kazakhstan\par
 \vspace{0.7em}
-{\bfseries\large DEVELOPMENT OF A MULTITASK TRANSFORMER-BASED MODEL AND WEB SYSTEM FOR JOINT SENTIMENT ANALYSIS AND AI-GENERATED REVIEW PROVENANCE CLASSIFICATION: A CONTROLLED MIXED-DOMAIN STUDY\par}
+{\bfseries\large CONSTRUCTION AND METHODOLOGICAL AUDIT OF A PARTIALLY LABELLED MULTILINGUAL REVIEW CORPUS\par}
 \end{center}
 
 \begin{abstract}
-Online reviews combine an evaluative signal with information about how a text was produced. This article presents the completed experimental stage of a dissertation project that develops a multitask Transformer-based model and the ReviewGuard web system for joint review analysis. The model predicts three-way sentiment and a provenance label that is operationalized as human-authored versus AI-generated text in the MAiDE-up resource; this definition is narrower than universal fake-review detection. A corpus of 30,000 records was assembled from four open datasets. TF--IDF with logistic regression, two single-task XLM-RoBERTa models, and one shared-encoder multitask model were compared under one leakage-controlled split and five training seeds. The multitask model reached test Macro-F1 of 0.7709 $\pm$ 0.0087 for sentiment and 0.9526 $\pm$ 0.0094 for provenance, compared with 0.7161 and 0.8998 for the classical baseline. Differences from the single-task Transformer were inconclusive: $-0.0013$ for sentiment and $-0.0046$ for provenance. The result supports a compact shared service, but not a claim of positive transfer or universal authenticity detection. The web layer exposes predictions, confidence, truncation status, and research-context warnings for human-in-the-loop use.
+This article documents the construction and methodological audit of a 30,000-record, partially labelled multilingual review corpus assembled from four existing sources. It describes source quotas, label provenance, harmonization, duplicate handling, and a fixed text-grouped 80/10/10 split. All records carry a sentiment target, but the target is heterogeneous: labels are rating-derived or automatically assigned in three sources and binary source-provided labels in MAiDE-up. Human-versus-AI provenance labels are available only for the 7,000 MAiDE-up hotel reviews. The audit also identified a normalization defect in the reported snapshot: the RuReviews loader did not recognize the source's misspelled neutral label, so neutral reviews were merged into adjacent positive or negative records and the 3,000-record RuReviews sample contains only two neutral labels. The defect is documented here and corrected in a separately versioned corpus; the reported runs were not repeated on it. The audit found 521 exact-duplicate rows and 564 normalized-duplicate rows within the merged corpus, with no cross-partition overlap by record identifier, exact text, or normalized text. However, product/hotel and user identifiers recur across partitions, so the split does not estimate performance on unseen entities. As a methodological application, TF--IDF, single-task XLM-RoBERTa, and partial-label multitask XLM-RoBERTa were evaluated on the same fixed split. Their results are secondary and exploratory: the multitask model did not outperform the single-task configuration, and the comparison does not isolate parameter sharing. The article contributes a transparent account of corpus construction and the claims supported by its protocol; it does not establish a new representative public dataset or validate e-commerce deception detection.
 \end{abstract}
 
-\noindent\textbf{Keywords:} sentiment analysis; AI-generated review provenance; provenance classification; multitask learning; XLM-RoBERTa; e-commerce; reproducibility; web system.
+\noindent\textbf{Keywords:} review corpus construction; partial labels; label provenance; dataset audit; text deduplication; evaluation methodology; sentiment analysis; human-versus-AI provenance.
 
 \section{Introduction}
 
@@ -69,38 +68,48 @@ they use the same review text, but they are not interchangeable. A
 negative review is not automatically deceptive, and a classifier score
 is not independent evidence of misconduct.
 
-The dissertation topic is to develop a multitask Transformer-based model
-and web system for joint sentiment analysis and review authenticity
-detection in e-commerce. In the executed study, authenticity is defined
-narrowly and reproducibly through the binary MAiDE-up label:
-human-authored hotel review versus AI-generated hotel review. The paper
-therefore uses provenance classification when describing the empirical
-target and reserves broader authenticity language for the application
-goal.
+The broader dissertation is motivated by a multitask Transformer and web
+system for sentiment analysis and review authenticity in e-commerce. This
+article evaluates a narrower empirical scope: three-class sentiment on a
+mixed-domain review corpus and binary human-authored versus AI-generated
+provenance on the MAiDE-up hotel-review subset. Here, provenance means
+the dataset's text-generation label only. It does not measure truthfulness,
+deception, paid reviews, spam, or manipulation, and the article does not
+claim to validate e-commerce authenticity detection.
 
-Multi-task learning provides a direct way to test whether one encoder
-can support both tasks through shared representations. XLM-RoBERTa is
-appropriate for the multilingual corpus because it was pretrained across
-100 languages \citep{conneau2020xlmr}. However, shared parameters do not guarantee
-positive transfer. The comparison with single-task models is essential,
-and the training protocol must be documented well enough to separate an
-architectural effect from differences in sampling or optimization.
+The methodological challenge is that a shared label space can conceal
+different source-level annotation rules, while a text-disjoint split can
+still retain the same products, hotels, or users on both sides of the
+evaluation. These design choices affect what aggregate model scores mean.
+XLM-RoBERTa is used as one multilingual modeling baseline
+\citep{conneau2020xlmr}; the study does not treat architectural novelty or
+model superiority as its primary contribution.
 
-The contribution is fourfold. First, the study reports a completed
-30,000-record, five-seed evaluation. Second, it makes label provenance
-and the split audit explicit. Third, it separates the scientific
-comparison from the supporting web-system implementation. Fourth, it
-constrains the interpretation to the tested domain, label definition,
-and fixed evaluation protocol.
+The primary contribution is methodological documentation of a constructed
+corpus: its source composition, quota-based selection, task-label coverage,
+label-generation rules, duplicate handling, split procedure, and
+reproducibility limits. The model experiments serve as a worked application
+of that protocol. The corpus is a research assembly of existing sources,
+not a newly collected sample, and the e-commerce sentiment data extend the
+training setting but not the domain of the provenance test.
 
 \section{Related Work}
 
 The multi-task learning formulation treats a shared representation as an
 inductive bias that can improve generalization when tasks are related
-\citep{caruana1997multitask}. In modern NLP, pretrained Transformer encoders provide the
-shared representation, while task-specific heads allow different label
-spaces. The benefit is empirical rather than automatic: task imbalance,
-label sparsity, and gradient conflict can reduce or reverse transfer.
+\citep{caruana1997multitask}. In deceptive-review research, task-related
+supervision and unlabeled data have been studied for deception detection
+\citep{hai-etal-2016-deceptive}; contextualized representations have
+also been evaluated for opinion-spam classification
+\citep{kennedy-etal-2019-fact}. These targets are not interchangeable
+with AI-generation provenance: deception or spam labels concern review
+veracity or abuse, whereas the present provenance label records whether
+a text is human-authored or AI-generated in one dataset. In modern NLP,
+pretrained Transformer encoders provide the shared representation, while
+task-specific heads allow different label spaces. The benefit is
+empirical rather than automatic. Here, label coverage and source sampling
+are explicit experimental considerations rather than evidence that
+either task benefits from the other.
 
 XLM-RoBERTa extends this setting to multilingual text through
 cross-lingual pretraining \citep{conneau2020xlmr}. Its use in this study is motivated by
@@ -109,13 +118,25 @@ are equally represented. The Russian portion dominates the merged
 corpus, while the provenance labels come from a multilingual hospitality
 dataset. This makes source- and language-aware evaluation important.
 
-Review authenticity has several non-equivalent meanings. Classical
-deceptive-opinion studies distinguish truthful and deceptive writing,
-whereas newer datasets focus on AI-generated reviews. MAiDE-up is
-valuable for the latter setting, but its human-versus-AI labels should
-not be generalized to all spam, incentive abuse, account takeover, or
-coordinated manipulation \citep{ignat2025maide}. The present study adopts that narrower
-semantics.
+Review authenticity has several non-equivalent meanings. Prior work has
+studied deceptive hotel reviews and a web platform for stylometry-based
+analysis \citep{pascucci-etal-2020-hotel}, while newer work examines
+LLM-generated hotel reviews as a distinct detection problem
+\citep{liyanage-etal-2024-detecting}. MAiDE-up contributes multilingual
+human-authored and AI-generated hotel-review data
+\citep{ignat2025maide}. These sources motivate distinguishing review
+deception from generation provenance, which is the narrower target
+studied here.
+
+Broader AI-text benchmarks, including MAGE, examine transfer across
+domains and generators and report difficulties under distribution shift
+\citep{li2024mage}. This motivates a distinction between within-dataset
+classification and deployment on unfamiliar reviews. Relative to the
+MAiDE-up study, the present work uses a smaller hotel-review subset,
+adds e-commerce sentiment supervision, and integrates both outputs into
+a shared service. Its scores are not directly comparable with published
+MAiDE-up or MAGE results because the data subsets, tasks, and split
+protocols differ.
 
 Finally, a fixed test set and repeated seeds require careful
 interpretation. Statistical testing guidance for NLP recommends matching
@@ -124,148 +145,290 @@ treating one p-value as a complete argument \citep{dror2018hitchhiker}. This art
 therefore reports seed variation, paired confidence intervals, and
 approximate randomization comparisons.
 
-\section{Research Questions and Scope}
+\section{Research Objective, Questions, and Scope}
 
+The objective is to document and audit how the 30,000-record corpus was
+constructed, how its task labels were derived and distributed, and what
+the fixed text-grouped evaluation protocol can validly establish. Model
+metrics are used as a secondary application of the corpus and protocol.
 The study investigates three questions:
 
-\begin{quote}
-• RQ1. Does multitask XLM-RoBERTa improve Macro-F1 over TF-IDF with
-logistic regression on sentiment or provenance under the fixed test
-protocol?
+\begin{enumerate}[label=RQ\arabic*.]
+\item How are source, domain, language, task-label coverage, and label
+provenance distributed in the assembled corpus, and which aspects of the
+targets are not semantically equivalent?
+\item What duplicate-control and split procedures were applied, what
+leakage checks passed, and what entity-level dependencies remain across
+the resulting partitions?
+\item What do baseline, single-task, and multitask results show as a
+bounded methodological application, and which design differences prevent
+an isolated causal interpretation of architecture?
+\end{enumerate}
 
-• RQ2. Does multitask XLM-RoBERTa differ from single-task XLM-RoBERTa
-trained for the same task?
+These questions are descriptive and methodological. RQ1 is answered by
+the source, label, and corpus audits; RQ2 by the text-overlap and entity
+overlap analyses; and RQ3 by the model results interpreted within the
+recorded training and evaluation design. No non-inferiority margin or
+confirmatory hypothesis was prespecified. The web interface is included
+only as system context, without a claim of demonstrated usability or
+operational effectiveness. A fresh independent test is a requirement for
+a future confirmatory study, not part of the results reported here.
 
-• RQ3. Which data, label, and training properties limit transfer beyond
-this protocol and the ReviewGuard demonstration system?
-\end{quote}
+\section{Corpus Construction and Data Provenance}\label{sec:data}
 
-The principal hypotheses are deliberately modest. H1 predicts that
-multitask training will not materially underperform single-task training
-on sentiment. H2 predicts that both Transformer variants will exceed the
-classical baseline on provenance. H3 treats the web interface as an
-engineering deliverable, not as evidence of model interpretability or a
-substitute for external validation.
-
-\section{Data and Label Provenance}
+\subsection{Source Composition and Task-Label Coverage}
 
 The processed input contains 30,000 normalized records and is identified
 by SHA-256 digest
-a296cf7bb8cb0dbb3eebd8a0cc9c478422e9f5959836bc4d20915f9f81c9c5fc. Four
-open sources were merged with explicit source identifiers. The source
-roles and label semantics are shown in Table 1 \citep{ignat2025maide,rureviews,perekrestok,wildberries}.
+\repo{a296cf7bb8cb0dbb3eebd8a0cc9c478422e9f5959836bc4d20915f9f81c9c5fc}.
+It combines four existing sources under fixed source quotas rather than
+sampling proportionally from a defined population. The construction
+procedure selects 10,000 Perekrestok, 3,000 RuReviews, 7,000 MAiDE-up, and
+10,000 Wildberries records; MAiDE-up is constrained to 3,500 examples per
+provenance class and Perekrestok to at least 1,200 neutral sentiment
+examples. The builder uses base sampling seed 42, with source-specific
+seeds determined by source order, then shuffles the merged records and
+uses split seed 42. The quotas and resulting task-label counts are shown
+in Table~\ref{tab:corpus}
+\citep{ignat2025maide,rureviews,perekrestok,wildberries}.
 
-\emph{Table 1 -- Corpus composition and label provenance.}
-
-{\def\LTcaptype{none} % do not increment counter
-\begin{longtable}[]{@{}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\centering\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
-  >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\begin{longtable}{@{}L{0.14\linewidth}C{0.08\linewidth}L{0.14\linewidth}L{0.34\linewidth}L{0.27\linewidth}@{}}
+\caption{Source quotas, sentiment-label distribution, and task-label provenance. Sentiment counts are negative/neutral/positive.}\label{tab:corpus}\\
 \toprule\noalign{}
-\begin{minipage}[b]{\linewidth}\centering
-\textbf{Source}
-\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
-\textbf{n}
-\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
-\textbf{Sentiment}
-\end{minipage} & \begin{minipage}[b]{\linewidth}\centering
-\textbf{Provenance}
-\end{minipage} \\
+\textbf{Source} & \textbf{n} & \textbf{Domain / language} & \textbf{Sentiment origin and counts} & \textbf{Provenance coverage and role} \\
 \midrule\noalign{}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-MAiDE-up & 7,000 & Source label; negative/positive & 3,500
-human-authored and 3,500 AI-generated \\
-Perekrestok & 10,000 & Rating mapping: 1-2 negative, 3 neutral, 4-5
-positive & No label \\
-RuReviews & 3,000 & Native three-class dataset label & No label \\
-Wildberries & 10,000 & Rating mapping: 1-2 negative, 3 neutral, 4-5
-positive & No label \\
+MAiDE-up & 7,000 & Hospitality; multilingual & Source \texttt{Sentiment} tags mapped to binary polarity; 3,522/0/3,478 & \texttt{source} field: 3,500 human and 3,500 AI; only source with both tasks \\
+Perekrestok & 10,000 & E-commerce; Russian & Rating mapping (1--2/3/4--5); 377/1,200/8,423 & No provenance labels; sentiment only; neutral quota applied \\
+RuReviews & 3,000 & E-commerce; Russian & Existing automatically assigned three-class labels (class-balanced source); 1,483/2/1,515 after defective normalization (Section~\ref{sec:rureviews-defect}) & No provenance labels; sentiment only \\
+Wildberries & 10,000 & E-commerce; Russian & Rating mapping (1--2/3/4--5); 1,721/828/7,451 & No provenance labels; sentiment only \\
 \end{longtable}
-}
+
+\subsection{Language, Domain, and Task Coverage}
 
 All records have a sentiment label. There are 23,734 Russian records and
 6,266 records in Turkish, French, Korean, English, Chinese, Spanish,
 Italian, German, or Romanian. The domain mixture is 23,000 e-commerce
 records and 7,000 hospitality records. Provenance labels are available
 only for the 7,000 MAiDE-up records, so e-commerce rows contribute to
-sentiment loss but not to provenance loss.
+sentiment loss but not to provenance loss. Language is therefore fully
+confounded with source and domain: every non-Russian record is a MAiDE-up
+hotel review, and every e-commerce record is Russian. Language-level
+differences in this corpus cannot be separated from source, domain, or
+label-generation effects.
 
-The rating-derived labels are a practical volume compromise, not
-independent manual annotation. The sentiment task therefore measures
-agreement with the project' s three-class rating mapping.
-It should not be interpreted as a universal linguistic definition of
-polarity. Similarly, the provenance task measures the MAiDE-up
-human-versus-AI distinction and should not be reported as a detector for
-every kind of fake review.
+\subsection{Task Label Mapping and Semantic Limits}
 
-\section{Methodology}
+For Perekrestok and Wildberries, the project maps ratings 1--2 to
+negative, 3 to neutral, and 4--5 to positive. RuReviews supplies existing
+automatically assigned labels derived from review ratings
+\citep{rureviews}. MAiDE-up supplies binary \texttt{Sentiment} tags;
+its \texttt{Review\_Score} field is not used to create this target.
+These heterogeneous targets were not independently reannotated for this
+study. The sentiment evaluation measures agreement with those labels,
+including possible rating--text disagreements.
 
-\subsection{Leakage-Controlled Split}
+The provenance target is read from the MAiDE-up \texttt{source} field:
+0 maps to the internal label \texttt{authentic} (human-authored), and 1
+to \texttt{fake} (AI-generated). These internal names do not certify
+truthfulness. A local metadata audit found that
+\texttt{authenticity\_subtype} was set to \texttt{ai\_generated} for
+all 7,000 selected hotel records, including the 3,500 human-authored
+records. This auxiliary field is not used as a training target or metric
+label; the reported classification uses \texttt{authenticity\_label}.
+The inconsistency must be corrected in a separately versioned data
+export before that metadata is reused or redistributed.
+
+\subsection{RuReviews Normalization Defect in the Reported Snapshot}\label{sec:rureviews-defect}
+
+The RuReviews source file used here is class-balanced, with 30,000
+positive, 30,000 negative, and 30,000 neutral rows; the neutral class is
+spelled \texttt{neautral} in the source. The loader used for the reported
+snapshot did not recognize this spelling. Rows with an unrecognized label
+were not discarded: their text was kept in the line buffer and
+concatenated with the following lines until a recognized label appeared.
+Neutral reviews were therefore absorbed into adjacent records that carry
+a positive or negative label. The resulting normalized RuReviews export
+contained 60,602 records instead of 89,999, of which only 57 were
+labelled neutral, and 590 records contained absorbed neutral text (up to
+49,409 characters). In the 3,000-record sample used in this article, 19
+texts contain the source label token, and the longest text has 12,778
+characters. The near-absence of neutral RuReviews examples is thus an
+artifact of normalization, not a property of the source dataset.
+
+The consequences for the reported results are bounded but real. The
+RuReviews portion contributes label noise from merged texts, the
+three-class sentiment target receives almost no neutral supervision from
+this source, and the RuReviews test slice contains no neutral examples.
+Because the maximum sequence length is 192 tokens, models see only the
+beginning of merged texts. The loader has since been corrected to
+recognize the source spelling, parse quoted multi-line records, and reject
+malformed labels; a separately versioned 30,000-record corpus built with
+the same quotas contains 1,026 negative, 1,004 neutral, and 970 positive
+RuReviews examples. The model results in this article were not rerun on
+that corpus and describe the original snapshot only.
+
+\subsection{Construction and Quality-Control Workflow}
+
+The corpus-building procedure has five auditable stages. First, source
+exports are normalized into a common record schema containing a
+source-scoped identifier, language, domain, text, optional rating,
+product and user identifiers, and the two task-label fields. Second,
+source quotas and minimum class requirements are applied; this creates a
+deliberately constructed benchmark composition, not a prevalence
+estimate. Third, labels are mapped into shared field names while their
+source-specific meanings are retained: rating-derived sentiment,
+automatically assigned sentiment, and MAiDE-up's binary sentiment are
+not collapsed into a claim of common human-annotated polarity. Fourth,
+the source loaders validate non-empty review text and reject duplicate
+source-scoped record identifiers within each normalized source export;
+the benchmark builder then concatenates the quota samples without
+removing all repeated review texts. Split construction groups records
+globally by case-folded, whitespace-normalized review text so identical
+normalized texts remain in one partition.
+Fifth, a split-level audit reports source, domain, language, class
+coverage, duplicates, and cross-partition overlaps. These stages are
+implemented in the repository's data pipeline, benchmark builder, split
+module, and audit report; the corpus digest and audit output identify
+the specific local snapshot examined here.
+
+This pipeline controls only the documented forms of identity and text
+duplication. It does not establish semantic deduplication, remove
+near-duplicates, or ensure entity independence. In addition, the
+source-specific quotas over-represent some classes relative to their
+source populations by design. Results should therefore be read as
+performance on this constructed corpus and split, not as population
+estimates for reviews on the underlying platforms.
+
+\subsection{Data Rights and Reproducibility Boundaries}
+
+The processed-corpus digest identifies the exact local 30,000-record
+input used for the reported audit and experiments; it does not identify
+the immutable upstream release of every source. The raw source files and
+processed review text are not distributed with the repository snapshot.
+Reuse and redistribution remain subject to the terms of each original
+source, and the present article does not claim that the merged corpus can
+be redistributed as a single dataset. Exact reconstruction therefore
+requires access to the cited source releases, the local normalization
+inputs, and the recorded construction code. The release manifest also
+records a dirty working tree and does not hash every modified training
+source file; the reported model run is thus not fully code-immutable.
+
+\section{Evaluation Protocol and Model Implementation}
+
+\subsection{Split Construction and Leakage Audit}
 
 Using split seed 42, the corpus was divided into 23,975 training, 3,013
 validation, and 3,012 test records. Texts were case-folded and
-whitespace-normalized before splitting, then grouped by normalized text
-and stratified by source and available-label pair. The audit found 521
+whitespace-normalized for grouping; all records with the same normalized
+text were assigned to one partition. Stratification used source and
+available-label pair from one representative record per text group, so
+the target proportions were applied at group level rather than to
+individual records. The audit found 521
 exact and 564 normalized duplicate rows in the merged corpus, but zero
 cross-partition overlap by record identifier, exact text, or normalized
-text for every train, validation, and test pair. The test sentiment
-distribution is 710 negative, 204 neutral, and 2,098 positive; the
-provenance test is balanced at 350 authentic and 350 AI-generated
+text for every train, validation, and test pair. This is a text-level
+leakage check, not an entity-held-out design: product/hotel and user
+identifiers were not used to form the split. An independent audit of the
+current split found repeated product identifiers across train and test
+(1,438 source-namespaced IDs) and repeated user identifiers (187 IDs).
+Thus, scores may benefit from entity-specific patterns; no product/user-
+held-out estimate is available. The test sentiment distribution is 710
+negative, 204 neutral, and 2,098 positive; the provenance test is
+balanced at 350 human-authored and 350 AI-generated
 examples.
 
 \subsection{Model Architecture}
 
 The classical reference uses TF-IDF unigrams and bigrams with up to
 50,000 features and a class-balanced logistic-regression classifier for
-each task. The Transformer systems use FacebookAI/xlm-roberta-base. The
-shared encoder produces a contextual representation from the first
-token. One MLP head predicts three sentiment classes and a second
-predicts two provenance classes; each head uses a GELU hidden layer and
-dropout of 0.1. For a record with both labels, the loss is the weighted
-sum of the two cross-entropies. When one label is absent, only the
-available task contributes to the loss. Single-task models use the same
-encoder and head design but optimize one label only.
+each task. Each classifier is fitted only to training records with its
+task label. The Transformer configurations share the pretrained
+\texttt{FacebookAI/xlm-roberta-base} initialization, but their
+classification heads differ. The multitask model pools the first-token
+representation, applies dropout of 0.1, and sends it to two task-specific
+MLPs. Each MLP has a hidden layer of the encoder's hidden size, GELU,
+dropout of 0.1, and an output projection. The single-task models use
+\texttt{AutoModelForSequenceClassification}, whose XLM-R classification
+head uses a dense layer with tanh between dropout layers. Thus, head
+design is an additional difference between the configurations.
+
+For a minibatch $B$, let $B_t$ contain the records with an observed label
+for task $t$, and let $w_{t,c}$ be the balanced weight of class $c$
+computed from the original labelled training records. The implemented
+multitask loss is
+\begin{equation}
+\mathcal{L}(B)=\sum_{t:\,|B_t|>0}0.5\,
+\frac{\sum_{i\in B_t} w_{t,y_i}[-\log p_t(y_i\mid x_i)]}
+{\sum_{i\in B_t}w_{t,y_i}}.
+\label{eq:masked-loss}
+\end{equation}
+Missing labels are masked. If a batch contains only sentiment labels,
+the sentiment term retains its coefficient of 0.5; available task
+weights are not renormalized. The coefficients therefore specify the
+minibatch objective, not equal total supervision across the corpus.
 
 \subsection{Training Protocol}
 
 The local Apple Silicon configuration uses maximum sequence length 192,
 batch size 2, four-step gradient accumulation, gradient checkpointing,
 AdamW with learning rate 2e-5, weight decay 0.01, 10 percent linear
-warmup, a five-epoch maximum, and early stopping with patience 2.
-Multi-task training uses a source-balanced sampler and class-weighted
-cross-entropy; the single-task loop does not use the source-balanced
-sampler. Consequently, the multitask-versus-single-task comparison
-evaluates two configured training systems rather than one isolated
-architectural switch.
+warm-up, a five-epoch maximum, and early stopping with patience 2. The
+learning-rate schedule is linear and the maximum gradient norm is 1.0.
+Multitask training samples with replacement using inverse source
+frequencies, with as many draws per epoch as training records. The
+single-task loaders shuffle their task-labelled training records without
+this source-balancing sampler. All Transformer configurations use
+class-weighted cross-entropy. Together with the different heads and
+checkpoint criteria, these settings make RQ3 a comparison of complete
+training configurations rather than an isolated test of parameter
+sharing. Batch size 2 and four accumulation steps give a nominal
+effective batch size of 8. In the code used for the reported runs of both
+Transformer trainers, the final partial accumulation window of an epoch
+was scaled incorrectly: each minibatch in that window was divided by the
+number of remaining minibatches rather than by the window size,
+overweighting at most three minibatches per epoch. This was corrected
+after the runs; with roughly 2,800--12,000 minibatches per epoch, its
+effect is expected to be small, but it was not measured.
 
 Training was run on a Mac mini M2 Pro with 16 GB unified memory through
 the MPS backend. The recorded environment was Python 3.12.12 on macOS
 26.2 arm64. Transformer systems used seeds 11, 21, 42, 84, and 126.
-Checkpoints were selected using validation Macro-F1 and the test set was
-reserved for final evaluation. Macro-F1 is the primary metric because
+The multitask checkpoint maximizes the arithmetic mean of validation
+Macro-F1 across the two tasks; each single-task checkpoint maximizes its
+own task's validation Macro-F1. The test partition is used for the reported
+evaluation. Macro-F1 is the primary metric because
 class balance differs across tasks; accuracy is reported as a secondary
 metric.
 
 \subsection{ReviewGuard Web System}
 
-The model is embedded in ReviewGuard, a reproducibility-oriented service
+The model is integrated into ReviewGuard, a research demonstrator
 with five stages: data normalization, training and checkpoint export,
 checkpoint loading, FastAPI inference, and a browser interface. The
-/health endpoint reports service and model readiness; /research-context
-returns the training scope and dataset warnings; and POST /analyze
+\texttt{/health} endpoint reports service and model readiness;
+\texttt{/research-context} returns the training scope and dataset warnings;
+and \texttt{POST /analyze}
 accepts a review and returns sentiment and provenance labels with
-confidence scores.
+uncalibrated model scores.
 
 The response also contains a lightweight transparency object: ranked
-task probabilities, token count, configured maximum length, a truncation
-flag, prediction margins, risk flags, and research-context warnings.
+uncalibrated task probability scores, token count, configured maximum
+length, a truncation flag, prediction margins, risk flags, and
+research-context warnings.
 This is an operational aid for a human reviewer, not a causal
 explanation of the model and not evidence that the predicted provenance
 label is factually true.
+
+The implementation retains legacy API keys such as
+\texttt{authenticity\_label} and \texttt{authenticity\_confidence}.
+In this experiment they represent the MAiDE-up provenance prediction and
+its uncalibrated model score. Some interface text also retains the word
+``authenticity''; the empirical meaning is the narrower binary task
+defined above. This implementation description does not constitute a
+latency benchmark, a user study, or a deployment evaluation.
 
 \section{Experimental Design}
 
@@ -273,36 +436,83 @@ Each Transformer variant was trained for five random seeds on the same
 fixed split. The classical baseline is deterministic under the fixed
 configuration. For Transformer systems, the article reports mean and
 standard deviation over seeds and a 95 percent t-interval for the mean.
-Paired comparisons use the same test examples: 2,000 bootstrap samples
-produce an interval for the seed-averaged difference, and an approximate
-randomization test uses 2,000 permutations. These intervals describe
-uncertainty within the chosen split; they do not quantify uncertainty
-from new sources, domains, or languages. We also computed worst-slice
+Paired comparisons use the same test examples. For each of 2,000
+bootstrap replicates, one common set of test-example indices is sampled
+with replacement for both systems and all matched seed pairs, and
+the Macro-F1 difference is computed separately for each matched seed;
+the reported interval is the 2.5th--97.5th percentile interval of the
+mean difference across seeds. The approximate randomization test uses
+2,000 two-sided permutations: for each replicate and seed, model
+predictions are swapped independently at the example level, and the
+absolute seed-averaged Macro-F1 difference is compared with the observed
+one. The Monte Carlo p-value uses the plus-one correction. These
+bootstrap intervals hold the five fitted model pairs fixed and do not
+resample seeds or retrain models. They describe example-sampling
+uncertainty conditional on these runs. The t-intervals instead summarize
+variation across five training seeds on the same split. Neither analysis
+accounts for product/user clustering or
+new sources, domains, or languages. We also computed worst-slice
 Macro-F1 by language, source, and domain with a minimum slice support of
 25.
 
-The comparison is intentionally bounded. It tests a shared encoder
+The comparison is intentionally bounded: it tests a shared encoder
 against two single-task encoders and a shallow text baseline under one
-data construction. It does not claim that the chosen source quotas
-represent the population of e-commerce reviews, that MAiDE-up labels
-cover human deception, or that a production threshold has been
-calibrated.
+data construction, without external, source-held-out, entity-held-out, or
+domain-held-out validation.
 
-\section{Results}
+\section{Corpus Audit and Model-Based Methodological Check}
 
-\subsection{Main Test Metrics}
+\subsection{Corpus Composition and Partition Audit}
 
-For class $c$, precision is $P_c=TP_c/(TP_c+FP_c)$ and recall is $R_c=TP_c/(TP_c+FN_c)$. The reported Macro-P, Macro-R, and Macro-F1 are unweighted means over classes; Weighted-F1 weights class F1 by test-set support. All metrics are computed on the fixed test partition.
+The assembled snapshot contains 30,000 records: 23,000 e-commerce and
+7,000 hospitality reviews. It contains 23,734 Russian-language records
+and 6,266 records across nine other language codes. Source quotas are
+10,000 Perekrestok (33.3\%), 10,000 Wildberries (33.3\%), 7,000
+MAiDE-up (23.3\%), and 3,000 RuReviews (10.0\%). All 30,000 records
+have a sentiment target, whereas provenance coverage is restricted to
+the 7,000 MAiDE-up hotel reviews (23.3\%). These figures describe the
+constructed benchmark rather than the underlying platforms' review
+prevalence.
 
-\emph{Table 2 -- Test metrics. Transformer values are mean +/- standard
-deviation over five seeds.}
+The source-level sentiment counts in Table~\ref{tab:corpus} make the
+label-coverage issue visible: MAiDE-up has no neutral examples by
+design, and the RuReviews sample has only two because of the
+normalization defect described in Section~\ref{sec:rureviews-defect}. The shared three-class label
+space therefore contains targets created through different rules and
+with sharply different class support. The binary provenance task is
+balanced by construction, not by an estimate of real-world prevalence.
+Consequently, an aggregate score cannot by itself separate model error
+from source, label-generation, or sampling effects.
 
-{\def\LTcaptype{none} % do not increment counter
+The duplicate audit reports 521 repeated exact-text rows and 564
+repeated case-folded, whitespace-normalized-text rows, leaving 29,479
+unique exact strings and 29,436 unique normalized strings. The
+text-grouped split achieved zero cross-partition overlap by source-scoped
+record identifier, exact text, and normalized text. This is the
+documented leakage-control result; it is not semantic deduplication or
+entity holdout. Product/hotel identifiers recur across train and test
+(1,438 source-namespaced identifiers), as do user identifiers (187).
+The test consequently supports a text-disjoint, fixed-split benchmark
+claim only, not an unseen-product, unseen-hotel, or unseen-user estimate.
+
+\subsection{Secondary Model Results}
+
+The model comparisons below are secondary: they illustrate how the
+constructed corpus and fixed split behave under implemented baselines.
+For class $c$, precision is
+$P_c=TP_c/(TP_c+FP_c)$, recall is
+$R_c=TP_c/(TP_c+FN_c)$, and $F1_c=2P_cR_c/(P_c+R_c)$.
+Macro-P, Macro-R, and Macro-F1 are unweighted means over the fixed task
+label set; undefined class metrics are assigned zero. Weighted-F1
+weights class F1 by test support. Sentiment metrics use all 3,012 test
+records; provenance metrics use only the 700 labelled hotel records.
+
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\centering\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}
   >{\raggedright\arraybackslash}p{(\linewidth - 6\tabcolsep) * \real{0.2500}}@{}}
+\caption{Test metrics; Transformer values are means and standard deviations over five training seeds.}\label{tab:main-metrics}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\centering
 \textbf{Model family}
@@ -318,36 +528,32 @@ deviation over five seeds.}
 \bottomrule\noalign{}
 \endlastfoot
 TF-IDF + logistic regression & Sentiment & 0.7161 & 0.8320 \\
-Single-task XLM-R & Sentiment & 0.7721 +/- 0.0087 & 0.8958 +/- 0.0038 \\
-Multitask XLM-R & Sentiment & 0.7709 +/- 0.0087 & 0.8950 +/- 0.0047 \\
+Single-task XLM-R & Sentiment & 0.7721 $\pm$ 0.0087 & 0.8958 $\pm$ 0.0038 \\
+Multitask XLM-R & Sentiment & 0.7709 $\pm$ 0.0087 & 0.8950 $\pm$ 0.0047 \\
 TF-IDF + logistic regression & Provenance & 0.8998 & 0.9000 \\
-Single-task XLM-R & Provenance & 0.9571 +/- 0.0088 & 0.9571 +/-
+Single-task XLM-R & Provenance & 0.9571 $\pm$ 0.0088 & 0.9571 $\pm$
 0.0087 \\
-Multitask XLM-R & Provenance & 0.9526 +/- 0.0094 & 0.9526 +/- 0.0094 \\
+Multitask XLM-R & Provenance & 0.9526 $\pm$ 0.0094 & 0.9526 $\pm$ 0.0094 \\
 Majority baseline & Sentiment & 0.2737 & 0.6965 \\
 Majority baseline & Provenance & 0.3333 & 0.5000 \\
 \end{longtable}
-}
 
 Multitask XLM-R exceeds the TF-IDF baseline by 0.0548 Macro-F1 for
 sentiment and 0.0528 for provenance. The single-task Transformer has
 slightly higher means on both tasks, but the gaps are small relative to
-seed variation. The main practical result is therefore a compact shared
-model with comparable average quality, not a demonstrated accuracy
-advantage over separate models.
+seed variation. A practically important difference is not ruled out by
+this design, so these means do not establish equivalence or
+non-inferiority.
 
 \subsection{Paired Comparisons}
 
-\emph{Table 3 -- Paired Macro-F1 comparisons for the multitask model.
-Delta equals multitask minus comparator.}
-
-{\def\LTcaptype{none} % do not increment counter
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{Paired Macro-F1 comparisons. Delta is multitask minus comparator; intervals are example-level paired bootstrap intervals conditional on five fitted seed pairs.}\label{tab:paired-comparisons}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\centering
 \textbf{Task}
@@ -358,7 +564,7 @@ Delta equals multitask minus comparator.}
 \end{minipage} & \begin{minipage}[b]{\linewidth}\centering
 \textbf{95\% CI}
 \end{minipage} & \begin{minipage}[b]{\linewidth}\centering
-\textbf{p (approx. randomization)}
+\textbf{p (approx. randomization, unadjusted)}
 \end{minipage} \\
 \midrule\noalign{}
 \endhead
@@ -373,18 +579,29 @@ Provenance & Single-task XLM-R & -0.0046 & {[}-0.0109, 0.0020{]} &
 Provenance & TF-IDF + logistic regression & +0.0528 & {[}0.0305,
 0.0749{]} & 0.0005 \\
 \end{longtable}
-}
 
-\emph{Table 4 -- Additional macro-averaged test metrics. Values are mean
-+/- standard deviation over five seeds.}
+The multitask-versus-single-task intervals include zero for both tasks.
+Differences are computed from unrounded per-seed scores, so they need
+not equal subtraction of the rounded means in Table~\ref{tab:main-metrics}.
+They establish neither a reliable difference nor equivalence. Against
+TF--IDF, both intervals are positive within the fixed protocol. For the
+family of four Macro-F1 comparisons in
+Table~\ref{tab:paired-comparisons}, Holm-adjusted p-values are 0.0020 for
+each multitask-versus-TF--IDF comparison, 0.3658 for provenance versus
+single-task, and 0.8016 for sentiment versus single-task. The unadjusted
+value 0.0005 is the rounded minimum attainable with 2,000 permutations
+and the plus-one correction, $1/2001$. These are exploratory,
+example-level comparisons conditional on the fitted models.
 
-{\def\LTcaptype{none} % do not increment counter
+\subsection{Additional and Class-Level Metrics}
+
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{Additional test metrics. Transformer values are means and sample standard deviations over five training seeds; TF--IDF results are deterministic.}\label{tab:additional-metrics}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\centering
 \textbf{Model}
@@ -402,28 +619,24 @@ Provenance & TF-IDF + logistic regression & +0.0528 & {[}0.0305,
 \bottomrule\noalign{}
 \endlastfoot
 TF-IDF + logistic regression & Sentiment & 0.6919 & 0.7688 & 0.8446 \\
-Single-task XLM-R & Sentiment & 0.7740 +/- 0.0028 & 0.7737 +/- 0.0173 &
-0.8964 +/- 0.0035 \\
-Multitask XLM-R & Sentiment & 0.7687 +/- 0.0104 & 0.7762 +/- 0.0180 &
-0.8962 +/- 0.0043 \\
+Single-task XLM-R & Sentiment & 0.7740 $\pm$ 0.0028 & 0.7737 $\pm$ 0.0173 &
+0.8964 $\pm$ 0.0035 \\
+Multitask XLM-R & Sentiment & 0.7687 $\pm$ 0.0104 & 0.7762 $\pm$ 0.0180 &
+0.8962 $\pm$ 0.0043 \\
 TF-IDF + logistic regression & Provenance & 0.9034 & 0.9000 & 0.8998 \\
-Single-task XLM-R & Provenance & 0.9577 +/- 0.0083 & 0.9571 +/- 0.0087 &
-0.9571 +/- 0.0088 \\
-Multitask XLM-R & Provenance & 0.9531 +/- 0.0090 & 0.9526 +/- 0.0094 &
-0.9526 +/- 0.0094 \\
+Single-task XLM-R & Provenance & 0.9577 $\pm$ 0.0083 & 0.9571 $\pm$ 0.0087 &
+0.9571 $\pm$ 0.0088 \\
+Multitask XLM-R & Provenance & 0.9531 $\pm$ 0.0090 & 0.9526 $\pm$ 0.0094 &
+0.9526 $\pm$ 0.0094 \\
 \end{longtable}
-}
 
-\emph{Table 5 -- Per-class test metrics for the multitask model. Values
-are mean +/- standard deviation over five seeds.}
-
-{\def\LTcaptype{none} % do not increment counter
 \begin{longtable}[]{@{}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\raggedright\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}
   >{\centering\arraybackslash}p{(\linewidth - 8\tabcolsep) * \real{0.2000}}@{}}
+\caption{Per-class test metrics for the multitask model; values are means and standard deviations over five training seeds.}\label{tab:per-class-metrics}\\
 \toprule\noalign{}
 \begin{minipage}[b]{\linewidth}\centering
 \textbf{Task}
@@ -440,168 +653,287 @@ are mean +/- standard deviation over five seeds.}
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-Sentiment & Negative & 0.8700 +/- 0.0156 & 0.8566 +/- 0.0192 & 0.8630
-+/- 0.0083 \\
-Sentiment & Neutral & 0.4887 +/- 0.0415 & 0.5284 +/- 0.0663 & 0.5041 +/-
+Sentiment & Negative & 0.8700 $\pm$ 0.0156 & 0.8566 $\pm$ 0.0192 & 0.8630
+$\pm$ 0.0083 \\
+Sentiment & Neutral & 0.4887 $\pm$ 0.0415 & 0.5284 $\pm$ 0.0663 & 0.5041 $\pm$
 0.0205 \\
-Sentiment & Positive & 0.9475 +/- 0.0063 & 0.9437 +/- 0.0047 & 0.9456
-+/- 0.0023 \\
-Provenance & Authentic & 0.9654 +/- 0.0073 & 0.9389 +/- 0.0208 & 0.9518
-+/- 0.0100 \\
-Provenance & AI-generated & 0.9408 +/- 0.0190 & 0.9663 +/- 0.0077 &
-0.9533 +/- 0.0088 \\
+Sentiment & Positive & 0.9475 $\pm$ 0.0063 & 0.9437 $\pm$ 0.0047 & 0.9456
+$\pm$ 0.0023 \\
+Provenance & Human-authored & 0.9654 $\pm$ 0.0073 & 0.9389 $\pm$ 0.0208 & 0.9518
+$\pm$ 0.0100 \\
+Provenance & AI-generated & 0.9408 $\pm$ 0.0190 & 0.9663 $\pm$ 0.0077 &
+0.9533 $\pm$ 0.0088 \\
 \end{longtable}
-}
 
 The additional metrics expose an important asymmetry that Macro-F1 alone
 hides: the neutral sentiment class is substantially weaker (F1 0.5041
-+/- 0.0205) than negative and positive sentiment, while the two
+$\pm$ 0.0205) than negative and positive sentiment, while the two
 provenance classes remain balanced. The 95 percent t-based confidence
 intervals across seeds are {[}0.7600, 0.7817{]} for multitask sentiment
 Macro-F1 and {[}0.9409, 0.9642{]} for multitask provenance Macro-F1.
-Paired Cohen' s dz values are -0.1383 and -0.2724 for
-multitask versus single-task sentiment and provenance, respectively, and
-6.2744 and 5.6106 versus the classical baseline; because only five seeds
-are available, these effect sizes are descriptive. AUROC, PR-AUC,
+These t-intervals describe seed variation on the same fixed test set,
+whereas the intervals in Table~\ref{tab:paired-comparisons} resample test
+examples. AUROC, PR-AUC,
 calibration error, and Brier score are not reported because the release
 artifacts contain aggregate confusion-matrix metrics but no per-example
 probability outputs; these metrics should be added in the next
 evaluation run.
 
-The majority baselines in Table 2 are 0.2737 Macro-F1 and 0.6965
-accuracy for sentiment, and 0.3333 Macro-F1 and 0.5000 accuracy for
-provenance. For the four Macro-F1 comparisons in Table 3, Holm-adjusted
-p-values are 0.0020 for both multitask-versus-baseline comparisons,
-0.3658 for provenance versus single-task, and 0.8016 for sentiment
-versus single-task. These inferences remain conditional on the fixed
-test split and are exploratory because only five training seeds are
-available.
+\subsection{Source and Language Slices}
 
-A robustness audit across language, source, and domain slices also
-limits the generalization claim. Across the five seeds, the
-worst-language Macro-F1 averaged 0.5688 +/- 0.0220 for sentiment and
-0.8905 +/- 0.0267 for provenance; the worst-source and worst-domain
-sentiment Macro-F1 values averaged 0.6210 +/- 0.0039 and 0.6223 +/-
-0.0030. Several slices contain no neutral sentiment examples, so these
-slice scores are diagnostic and should not be interpreted as fully
-comparable three-class estimates.
+Table~\ref{tab:slices} identifies the four source slices and the
+lowest-scoring language for each task, with fixed test support. Each
+reported mean follows the same slice identity across all five seeds.
+MAiDE-up and the hospitality domain contain exactly the same 700 test
+records, so they are not independent robustness checks.
 
-The intervals for the multitask-versus-single-task comparisons cross
-zero, so the experiment does not establish positive transfer. Against
-the classical baseline, the intervals are positive and the randomization
-p-value is 0.0005 for both tasks, the smallest value resolvable with
-2,000 permutations. The answer to RQ1 is positive within the fixed
-protocol; the answer to RQ2 is that no reliable difference is
-established.
+\begin{longtable}{@{}L{0.12\linewidth}L{0.17\linewidth}C{0.07\linewidth}C{0.17\linewidth}C{0.21\linewidth}C{0.21\linewidth}@{}}
+\caption{Multitask test slices, mean and sample SD over five seeds. Class supports follow negative/neutral/positive for sentiment and human/AI for provenance. Macro-F1 averages over all task classes; present-class F1 averages only over classes with test support. Korean is the lowest-scoring language for both tasks.}\label{tab:slices}\\
+\toprule
+Task & Source or language & $n$ & Class supports & Macro-F1 (all classes) & Present-class F1 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Sentiment & MAiDE-up & 700 & 352/0/348 & 0.6223 $\pm$ 0.0030 & 0.9334 $\pm$ 0.0045 \\
+Sentiment & Perekrestok & 1,014 & 39/121/854 & 0.6610 $\pm$ 0.0252 & 0.6610 $\pm$ 0.0252 \\
+Sentiment & RuReviews & 298 & 147/0/151 & 0.6304 $\pm$ 0.0092 & 0.9456 $\pm$ 0.0138 \\
+Sentiment & Wildberries & 1,000 & 172/83/745 & 0.6535 $\pm$ 0.0148 & 0.6535 $\pm$ 0.0148 \\
+Sentiment & Korean (ko) & 68 & 46/0/22 & 0.5688 $\pm$ 0.0220 & 0.8533 $\pm$ 0.0329 \\
+Provenance & Korean (ko) & 68 & 37/31 & 0.8905 $\pm$ 0.0267 & 0.8905 $\pm$ 0.0267 \\
+\end{longtable}
+
+The all-class scores require a label-support caveat. The metric code
+keeps all three sentiment classes even when a slice has no neutral
+examples; the neutral F1 is then zero and the maximum possible
+three-class Macro-F1 is $2/3$. This applies to MAiDE-up, the RuReviews
+test subset, and the Korean sentiment slice, and explains why the pooled
+sentiment Macro-F1 (0.7709) exceeds every source-level value. The
+present-class column averages the negative and positive F1 scores
+computed from the same three-class confusion matrices, so neutral
+predictions on these slices still count as errors. On this measure,
+MAiDE-up and RuReviews are among the easiest slices, while the
+three-class e-commerce sources Perekrestok and Wildberries are the
+hardest, consistent with the weak neutral class reported above. For
+RuReviews, the absence of neutral test examples results from the
+normalization defect (Section~\ref{sec:rureviews-defect}), so the
+RuReviews slice is not a valid estimate of three-class performance on
+that source.
+
+\subsection{Quantitative Error Analysis}
+
+Table~\ref{tab:confusion} presents the saved sentiment confusion matrix
+for seed 42 as one auditable run. It is not a substitute for the
+five-seed averages: this run has sentiment Macro-F1 0.7691 and accuracy
+0.8908. Of 204 neutral reviews, 112 are correctly classified, 61 are
+predicted positive, and 31 negative. The neutral errors therefore favor
+the positive label in this run; the counts do not establish their
+linguistic causes. A qualitative explanation would require a separate
+review of the texts and target labels.
+
+\begin{longtable}{@{}L{0.28\linewidth}C{0.22\linewidth}C{0.22\linewidth}C{0.22\linewidth}@{}}
+\caption{Sentiment confusion matrix for multitask seed 42. Rows are true classes; columns are predicted classes. Total test support: 3,012.}\label{tab:confusion}\\
+\toprule
+True class & Negative & Neutral & Positive \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+Negative & 601 & 62 & 47 \\
+Neutral & 31 & 112 & 61 \\
+Positive & 68 & 60 & 1,970 \\
+\end{longtable}
+
+For provenance, seed 42 correctly classifies 319 of 350 human-authored
+and 337 of 350 AI-generated reviews. The 31 human-to-AI and 13
+AI-to-human errors correspond to 8.9\% and 3.7\% of their respective
+true classes. Provenance Macro-F1 for this run is 0.9371, below the
+five-seed mean of 0.9526. These observed false classifications reinforce
+the need for calibration and human review before any operational use.
 
 \section{Discussion}
 
-The result pattern is consistent across tasks: Transformer
-representations are clearly stronger than the selected TF-IDF reference,
-while the distinction between shared and single-task Transformer
-training is small. This may indicate that the two targets use partially
-shared lexical and semantic information without providing enough
-independent provenance supervision to produce measurable positive
-transfer. It may also reflect the non-isolated sampler difference. The
-current evidence cannot distinguish these explanations.
+The primary findings concern corpus composition and evaluation
+validity. The assembled data provide complete coverage for the
+constructed sentiment target, but the target combines source-specific
+rating mappings, automatically assigned labels, and a binary
+source-provided sentiment scheme. The audit also exposed a normalization
+defect that removed almost all RuReviews neutral examples; this shows that
+label-distribution checks per source are needed before training, not
+only after it. Provenance is only observed in a
+balanced MAiDE-up hotel subset. Thus, neither task label has a single
+uniform meaning across all source records, and the provenance task
+cannot be interpreted as e-commerce deception detection.
 
-For the dissertation system, the compact shared encoder remains useful.
-It provides one exportable checkpoint, one API contract, and one web
-interface for two predictions. That engineering advantage should not be
-converted into a scientific claim that the shared model is more
-accurate. A deployment should expose confidence and truncation
-information, require human review for high-impact decisions, and retain
-the source and label warnings returned by the research context.
+The split procedure controls exact and normalized-text overlap across
+partitions, a meaningful safeguard for this corpus. It does not control
+entity reuse: product/hotel and user identifiers recur between train and
+test. This distinction is central to interpreting the results. The
+reported test metrics estimate behavior on the held-out text groups
+under the selected source quotas; they do not estimate performance on
+new products, hotels, users, sources, or generators. A group-held-out or
+external evaluation would require a new protocol and retraining, and
+cannot be inferred from the current audit alone.
 
-The web system also clarifies the boundary between a model and a
-moderation policy. A provenance score is a research signal tied to
-MAiDE-up' s human-versus-AI definition. It is not a
-decision that a reviewer is fraudulent, and it should not be used for
-automatic penalties without independent validation, calibration, and an
-appeal process.
+The model results are consequently a methodological application rather
+than the principal contribution. Multitask XLM-R has higher observed
+Macro-F1 than TF--IDF on this split, but slightly lower means than the
+single-task Transformers on both tasks. The paired intervals for
+multitask versus single-task include zero; this establishes neither
+equivalence nor non-inferiority. Because the heads, source sampling,
+training exposure, and checkpoint rules differ, these runs do not
+isolate parameter sharing. Their value here is to demonstrate why
+dataset construction and protocol details must accompany aggregate
+scores.
+
+For the dissertation system, a shared encoder provides one exportable
+checkpoint, one API contract, and one web interface for two predictions.
+This is an engineering advantage, not evidence of higher accuracy or
+speed; memory use, latency, and user effectiveness were not benchmarked.
+Because the provenance score is uncalibrated and tied to MAiDE-up's
+human-versus-AI definition, a deployment should treat it as a signal for
+human review rather than a basis for automatic penalties.
 
 \section{Limitations and Next Steps}
 
-\begin{quote}
-• Provenance validity: all provenance labels come from MAiDE-up and the
+\begin{itemize}[leftmargin=*]
+\item \textbf{Provenance validity:} all provenance labels come from MAiDE-up and the
 hotel domain. They contrast human-authored and AI-generated reviews and
 do not test human-written deception, incentive abuse, or coordinated
-spam.
+spam. Dataset-specific generation or collection cues may contribute to
+classification; no unseen-generator or independent-source test was run.
 
-• Heterogeneous sentiment supervision: Perekrestok and Wildberries
-labels are derived from ratings, so source and label-generation effects
-may be confounded with language and domain effects.
+\item \textbf{Heterogeneous sentiment supervision:} Perekrestok and Wildberries
+labels are derived from ratings, and RuReviews also supplies automatically
+assigned labels. Source and label-generation effects may therefore be
+confounded with language and domain effects. Some test slices lack a
+neutral class.
 
-• One fixed split: five training seeds measure initialization
-sensitivity but do not replace source-held-out, language-held-out, or
-external evaluation. Before redistribution, source-specific provenance
-subtype metadata must also be audited against authenticity\_label; the
-reported metrics use the authenticity\_label field directly.
+\item \textbf{RuReviews normalization defect:} the reported snapshot
+lost almost all RuReviews neutral examples and contains merged
+multi-review texts. The defect is corrected in a separately versioned
+corpus, but the reported models were trained and evaluated on the
+defective snapshot, and the size of its effect on the results is unknown.
 
-• Duplicate structure and quota sampling: the audit prevents observable
+\item \textbf{One fixed, text-grouped split:} five training seeds measure
+initialization sensitivity but do not replace product/user-grouped,
+source-held-out, language-held-out, or external evaluation. Product and
+user IDs recur across training and test partitions, so entity-specific
+signals may cross the split. The reported test estimates therefore do
+not quantify performance on unseen entities. The auxiliary subtype
+metadata inconsistency documented in Section~\ref{sec:data} is a separate
+data-governance issue; correcting it does not create new evidence of
+generalization.
+
+\item \textbf{Duplicate structure and quota sampling:} the audit prevents observable
 cross-partition text leakage, but normalized duplicates remain inside
 the merged corpus and fixed source quotas are not a random sample of all
-reviews.
+reviews. The example-level bootstrap and randomization test also do not
+account for recurring product/user entities; a group-aware uncertainty
+analysis remains an important sensitivity check.
 
-• Non-isolated ablation: the multitask system uses source-balanced
-sampling while the single-task system does not. A stricter architectural
-ablation must equalize sampling and optimization schedules.
+\item \textbf{Non-isolated comparison:} the configurations differ in
+classification heads, sampling, training exposures, and checkpoint
+selection. A controlled architectural ablation would need to align those
+settings before attributing a difference to parameter sharing.
 
-• Deployment validation: probabilities were not calibrated, a moderation
+\item \textbf{Deployment validation:} model scores were not calibrated, a moderation
 threshold was not selected, and the web system is decision support
-rather than an autonomous enforcement service.
-\end{quote}
+rather than an autonomous enforcement service. The legacy API/UI
+authenticity terminology needs explicit alignment with the narrower
+provenance task.
+\end{itemize}
 
-The next dissertation stage should collect or obtain independent
-provenance labels in an e-commerce domain, repeat the comparison with
-identical samplers, report source- and language-held-out results,
-calibrate probabilities, and evaluate the complete API workflow with
-representative user scenarios. These steps would test generalization
-rather than only extending the training corpus.
+The next study of the provenance target should use a fresh, independently
+sourced test set with traceable human-versus-AI authorship labels and
+predeclared source, hotel/entity, and (where supported by metadata)
+generator or prompt holdouts. This would test generalization of the
+authorship-provenance task, not review veracity. Addressing the broader
+dissertation objective of detecting deceptive or incentivized e-commerce
+reviews requires a separate dataset with independently verified labels,
+its own ethics and data-rights review, and a distinct evaluation protocol;
+MAiDE-up cannot provide those labels. The primary test requirements for
+both paths are recorded in
+\repo{docs/research_scope_and_fresh_test_spec.md}.
 
 \section{Conclusion}
 
-This article presents a reproducible multitask XLM-RoBERTa model and
-ReviewGuard web system for joint sentiment analysis and review
-provenance classification. On a leakage-controlled, partially labelled
-corpus of 30,000 records, multitask training increased Macro-F1 over
-TF-IDF with logistic regression from 0.7161 to 0.7709 for sentiment and
-from 0.8998 to 0.9526 for provenance. Single-task Transformer systems
-had slightly higher means, and paired intervals did not confirm a
-difference.
+This study's main contribution is a transparent construction and audit
+of a 30,000-record review corpus with partial task-label coverage. It
+documents how four source-specific samples were selected, how
+rating-derived, automatically assigned, and source-provided labels were
+harmonized without making them semantically identical, and how text
+normalization, grouped splitting, and overlap checks were applied. The
+audit confirms zero cross-partition record-ID, exact-text, and
+normalized-text overlap, while also finding recurrent product/hotel and
+user identifiers and a RuReviews normalization defect that removed almost
+all neutral examples from that source. The benchmark is therefore text-disjoint but not
+entity-held-out, and its quotas do not support population-prevalence
+claims.
 
-The defensible conclusion is therefore conditional. A shared encoder can
-support both predictions in one service without a clear average-quality
-loss under this protocol, but the experiment does not prove positive
-transfer and does not establish universal fake-review detection. The
-strongest next test is an external, source-held-out and domain-held-out
-evaluation with independently defined provenance labels.
+As a secondary application, the five-seed comparison shows that both
+Transformer configurations outperform TF--IDF on this split, while the
+multitask model does not outperform single-task models and the design does
+not isolate parameter sharing. Stronger claims require the corrected
+corpus, entity-disjoint or external test data, and a matched training
+protocol. ReviewGuard demonstrates an implementation of the analysis
+workflow; its operational effectiveness has not been evaluated.
 
 \section*{Data Availability and Reproducibility}
 
-The project repository contains the data-normalization code, training
-CLI, configuration snapshot, exported model format, API service, and
-aggregated reports. The principal reproducibility artifacts include
-data/processed/joint\_reviews.article30k.jsonl,
-configs/model.article30k.mac\_m2\_16gb.yaml, the multiseed report and
-statistics directories, and the split/leakage audit. The complete-run
-manifest records commit 64cf0a580d4a28434454aba763bec51ff052c689, Python
+The local project repository contains the data-normalization and training
+code, model-export code, API service, configuration snapshot, and
+aggregated reports. The locally processed corpus and trained checkpoint
+files are not part of the Git-tracked release and must be reconstructed
+from the cited sources subject to their terms. The preflight record gives
+the input digest in Section~\ref{sec:data} and the used-config SHA-256
+\repo{70352429b1ad2c1b1109752362936212858e355ad5227a0aa81bc28eb5a9ded3}. It
+records starting commit 64cf0a580d4a28434454aba763bec51ff052c689, Python
 3.12.12, macOS 26.2 arm64, the MPS backend, split seed 42, and training
-seeds 11, 21, 42, 84, and 126. The corpus digest is given in Section 4.
-Redistribution of source records follows the original dataset terms;
-exact reproduction should use the cited dataset cards and recorded
-configuration rather than silently substituting newer versions. The
-repository was dirty during the run, so the modified paths must be
-preserved with any supplementary artifact.
+seeds 11, 21, 42, 84, and 126. Importantly, the manifest marks the
+working tree as dirty and lists changes to
+scripts/run\_multiseed\_experiments.py,
+src/reviewguard/training/multitask.py, and
+src/reviewguard/training/single\_task.py. It does not include a checksum
+of those modified source contents; the recorded commit alone therefore
+does not fully identify the exact training code used. The record also
+does not pin an immutable model/tokenizer revision or a resolved package
+environment. The benchmark
+builder selects 3,500 MAiDE-up records per provenance class using source
+sampling seed 44. This is separate from split seed 42 and the five
+training seeds (11, 21, 42, 84, and 126).
+The additional slice table and seed-42 confusion matrix are derived from
+the saved \repo{models/multiseed/article30k-m2pro} reports. The
+RuReviews defect and the accumulation-scaling error described above were
+both present in the code that produced these runs and were corrected
+afterwards. The audit script
+\repo{scripts/audit_manuscript_evidence.py} verifies the input digest and
+recomputes Accuracy and Macro-F1 from the saved confusion matrices for
+20 model/seed reports, including deterministic baseline repetitions.
+Its output is \repo{reports/manuscript_review_20261016/evidence.json}.
+This checks arithmetic and artifact consistency, without independently
+recreating model predictions, paired intervals, or p-values.
+Exact reproduction still requires the original source versions,
+training code diff, and software environment. An immutable public
+archive of that complete training state is not supplied with this
+manuscript. Redistribution of source records is subject to the original
+dataset terms.
 
 \section*{Ethics Statement}
 
-No participants were recruited and no new personal data were collected.
-The study uses textual records from open research sources. The release
+No participants were recruited. The study processes existing review text
+from publicly available research sources; this does not imply that the
+texts contain no personal information. The release
 package does not reproduce raw review text or direct identifiers; the
 locally processed corpus may retain source-specific identifiers for
-audit purposes and must not be redistributed without checking the
-original licenses and applying an explicit privacy/PII review.
+audit purposes. A separate text-level privacy audit and confirmation of
+source-specific redistribution permissions are still required before
+sharing those records. The Wildberries dataset card specifies
+CC BY-NC-SA 4.0; its non-commercial restriction must be respected
+\citep{wildberries}.
+The MAiDE-up paper specifies educational and research use
+\citep{ignat2025maide}; reuse permissions need to be checked against the
+source publication as well as dataset-card licence metadata.
 Provenance predictions are research signals, not standalone evidence of
 author misconduct.
 
@@ -609,22 +941,21 @@ author misconduct.
 
 Dias Kazikhanov: conceptualization, methodology, software, data
 curation, formal analysis, validation, visualization, writing - original
-draft, and writing - review and editing. Supervisor: A. Meirmanova.
+draft, and writing - review and editing. Aigul Meirmanova: supervision.
 
 \section*{Funding and Conflict of Interest}
 
-No external funding or conflict-of-interest declaration was available in
-the project materials at the time of writing; the authors should confirm
-the official statement required by the target venue before submission.
+This research received no external funding. The authors declare no
+conflict of interest.
 
 \section*{AI Use Disclosure}
 
 Generative AI was used as an auxiliary tool for manuscript structure and
 language drafting. Numerical results, experimental configuration, data
 claims, and references were checked against repository artifacts and the
-cited primary sources. The author remains responsible for the final
+cited primary sources. The authors remain responsible for the final
 manuscript, interpretation, and compliance with the submission
-venue' s policies.
+venue's policies.
 
 \bibliographystyle{unsrtnat}
 \bibliography{article_improved_en_meirmanova_reviewed}

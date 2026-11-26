@@ -1,0 +1,25 @@
+{
+  "authenticity_counts": {
+    "authentic": 3500,
+    "fake": 3500
+  },
+  "builder_script_path": "/Users/diaskazikhanov/Desktop/aitu/nirm/scripts/build_matched_architecture_dataset.py",
+  "builder_script_sha256": "141170a522d59cdf16049a545b96cf8d37c78a62b88426fc80d2ad8b8535914c",
+  "excluded_records": 23000,
+  "input_path": "/Users/diaskazikhanov/Desktop/aitu/nirm/data/processed/joint_reviews.article30k.v2.jsonl",
+  "input_records": 30000,
+  "input_sha256": "9467a71a8f3eb0909a13bc4d2f2a28e19e35b323e5686129454f4f887d3d87d1",
+  "kind": "matched_architecture_common_label_dataset",
+  "missing_product_id_records": 0,
+  "output_path": "/Users/diaskazikhanov/Desktop/aitu/nirm/data/processed/joint_reviews.article30k.v2.matched-both-labels.jsonl",
+  "output_sha256": "35cb5b1e53912d671cb0c9f7b10332882ada68e72c8e10b0a951935fba2b21fa",
+  "retained_records": 7000,
+  "schema_version": 1,
+  "sentiment_counts": {
+    "negative": 3522,
+    "positive": 3478
+  },
+  "source_counts": {
+    "maide_up": 7000
+  }
+}

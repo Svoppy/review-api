@@ -1,0 +1,715 @@
+{
+  "kind": "article_training_preflight",
+  "data_ready_for_training": true,
+  "ready_to_train": true,
+  "claim_scope": "controlled mixed-source study with single-source authenticity evidence",
+  "input": {
+    "path": "data/processed/joint_reviews.article30k.v2.jsonl",
+    "sha256": "9467a71a8f3eb0909a13bc4d2f2a28e19e35b323e5686129454f4f887d3d87d1",
+    "records": 30000
+  },
+  "config": {
+    "path": "configs/model.article30k.v2-pilot.yaml",
+    "sha256": "6090a7ac645507a544fd0781a2c35d855f01db8bae1260aadf4edca4bf7e2366",
+    "model_name": "FacebookAI/xlm-roberta-base",
+    "pooling": "cls",
+    "head_type": "mlp"
+  },
+  "split_seed": 42,
+  "split_sizes": {
+    "train": 23990,
+    "valid": 3025,
+    "test": 2985
+  },
+  "test_support": {
+    "sentiment": {
+      "class_counts": {
+        "negative": 663,
+        "neutral": 306,
+        "positive": 2016
+      },
+      "minimum_class_support": 306,
+      "source_counts": {
+        "maide_up": 702,
+        "perekrestok": 984,
+        "rureviews": 299,
+        "wildberries": 1000
+      }
+    },
+    "authenticity": {
+      "class_counts": {
+        "authentic": 351,
+        "fake": 351
+      },
+      "minimum_class_support": 351,
+      "source_counts": {
+        "maide_up": 702
+      }
+    }
+  },
+  "checks": {
+    "zero_cross_split_overlap": true,
+    "sentiment_minimum_class_support": true,
+    "authenticity_minimum_class_support": true,
+    "multitask_architecture_explicit": true,
+    "model_name_explicit": true
+  },
+  "execution_checks": {
+    "device_configuration_valid": true,
+    "accelerator_requirement_satisfied": true
+  },
+  "warnings": [
+    "Detected 557 normalized duplicate rows in the merged corpus; group-aware splitting is recommended.",
+    "Corpus mixes multiple domains; cross-domain robustness should be reported separately from aggregate scores.",
+    "Corpus mixes multiple languages; language-aware evaluation is required for strong claims.",
+    "Authenticity labels in the test split come from fewer than two sources; this run can support a controlled single-source authenticity claim, not a multi-benchmark generalization claim."
+  ],
+  "git": {
+    "commit": "168caca92b5473befd54ca03b2b30c460ff1e20d",
+    "dirty": true,
+    "changed_paths": [
+      "M .python-version",
+      " M docs/article_improved_en_meirmanova_reviewed.bib",
+      " M docs/article_improved_en_meirmanova_reviewed.tex",
+      " M reports/multiseed/article30k-m2pro-retry1_ablation/task_ablation.json",
+      " M reports/multiseed/article30k-m2pro-retry1_ablation/task_ablation.md",
+      " M scripts/build_article_benchmark.py",
+      " M scripts/build_task_ablation_report.py",
+      " M scripts/run_multiseed_experiments.py",
+      " M src/reviewguard/data/pipeline.py",
+      " M src/reviewguard/training/__main__.py",
+      " M src/reviewguard/training/multitask.py",
+      " M src/reviewguard/training/single_task.py",
+      " M tests/test_data_pipeline.py",
+      "?? .chart-data-I8Iu12/",
+      "?? .chart-data-Jh1zrW/",
+      "?? .chart-data-RSeBWB/",
+      "?? .chart-data-TqNPzJ/",
+      "?? .chart-data-f3HZTw/",
+      "?? .chart-data-jTgpeX/",
+      "?? .presentation-build/",
+      "?? configs/model.article30k.v2-pilot.yaml",
+      "?? docs/article_improved_en_meirmanova_reviewed_word.docx",
+      "?? docs/article_review_luna_20261016_ru.md",
+      "?? docs/group_heldout_evaluation_protocol.md",
+      "?? docs/reviewguard_numeric.csl",
+      "?? docs/scientific_revision_roadmap.md",
+      "?? output/presentations/",
+      "?? reports/audit/joint_reviews.article30k.v2.audit.json",
+      "?? reports/group-heldout/",
+      "?? reports/manuscript_review_20261016/",
+      "?? reports/preflight/article30k-v2_preflight.json",
+      "?? scripts/audit_manuscript_evidence.py",
+      "?? scripts/create_group_heldout_splits.py",
+      "?? scripts/export_reviewed_article_docx.py",
+      "?? src/reviewguard/training/precomputed_splits.py",
+      "?? tests/test_gradient_accumulation.py"
+    ]
+  },
+  "runtime": {
+    "python": "3.12.12",
+    "platform": "macOS-26.2-arm64-arm-64bit",
+    "training_device": {
+      "requested": "mps",
+      "effective": "mps",
+      "accelerator_available": true,
+      "requires_accelerator": true,
+      "resolution_error": null
+    }
+  },
+  "audit": {
+    "input_path": "data/processed/joint_reviews.article30k.v2.jsonl",
+    "input_sha256": "9467a71a8f3eb0909a13bc4d2f2a28e19e35b323e5686129454f4f887d3d87d1",
+    "random_state": 42,
+    "records": 30000,
+    "duplicate_summary": {
+      "exact_duplicate_rows": 513,
+      "normalized_duplicate_rows": 557,
+      "unique_exact_texts": 29487,
+      "unique_normalized_texts": 29443
+    },
+    "source_distribution": {
+      "maide_up": 7000,
+      "perekrestok": 10000,
+      "wildberries": 10000,
+      "rureviews": 3000
+    },
+    "domain_distribution": {
+      "hospitality": 7000,
+      "ecommerce": 23000
+    },
+    "language_distribution": {
+      "tr": 682,
+      "ru": 23734,
+      "fr": 706,
+      "ko": 711,
+      "en": 692,
+      "zh": 670,
+      "es": 693,
+      "it": 699,
+      "de": 724,
+      "ro": 689
+    },
+    "label_coverage": {
+      "source": {
+        "sentiment": {
+          "maide_up": {
+            "records": 7000,
+            "labeled_records": 7000,
+            "counts": {
+              "negative": 3522,
+              "neutral": 0,
+              "positive": 3478
+            },
+            "label_coverage": 1.0
+          },
+          "perekrestok": {
+            "records": 10000,
+            "labeled_records": 10000,
+            "counts": {
+              "negative": 377,
+              "neutral": 1200,
+              "positive": 8423
+            },
+            "label_coverage": 1.0
+          },
+          "rureviews": {
+            "records": 3000,
+            "labeled_records": 3000,
+            "counts": {
+              "negative": 1026,
+              "neutral": 1004,
+              "positive": 970
+            },
+            "label_coverage": 1.0
+          },
+          "wildberries": {
+            "records": 10000,
+            "labeled_records": 10000,
+            "counts": {
+              "negative": 1721,
+              "neutral": 828,
+              "positive": 7451
+            },
+            "label_coverage": 1.0
+          }
+        },
+        "authenticity": {
+          "maide_up": {
+            "records": 7000,
+            "labeled_records": 7000,
+            "counts": {
+              "authentic": 3500,
+              "fake": 3500
+            },
+            "label_coverage": 1.0
+          },
+          "perekrestok": {
+            "records": 10000,
+            "labeled_records": 0,
+            "counts": {
+              "authentic": 0,
+              "fake": 0
+            },
+            "label_coverage": 0.0
+          },
+          "rureviews": {
+            "records": 3000,
+            "labeled_records": 0,
+            "counts": {
+              "authentic": 0,
+              "fake": 0
+            },
+            "label_coverage": 0.0
+          },
+          "wildberries": {
+            "records": 10000,
+            "labeled_records": 0,
+            "counts": {
+              "authentic": 0,
+              "fake": 0
+            },
+            "label_coverage": 0.0
+          }
+        }
+      },
+      "language": {
+        "sentiment": {
+          "de": {
+            "records": 724,
+            "labeled_records": 724,
+            "counts": {
+              "negative": 372,
+              "neutral": 0,
+              "positive": 352
+            },
+            "label_coverage": 1.0
+          },
+          "en": {
+            "records": 692,
+            "labeled_records": 692,
+            "counts": {
+              "negative": 340,
+              "neutral": 0,
+              "positive": 352
+            },
+            "label_coverage": 1.0
+          },
+          "es": {
+            "records": 693,
+            "labeled_records": 693,
+            "counts": {
+              "negative": 342,
+              "neutral": 0,
+              "positive": 351
+            },
+            "label_coverage": 1.0
+          },
+          "fr": {
+            "records": 706,
+            "labeled_records": 706,
+            "counts": {
+              "negative": 351,
+              "neutral": 0,
+              "positive": 355
+            },
+            "label_coverage": 1.0
+          },
+          "it": {
+            "records": 699,
+            "labeled_records": 699,
+            "counts": {
+              "negative": 350,
+              "neutral": 0,
+              "positive": 349
+            },
+            "label_coverage": 1.0
+          },
+          "ko": {
+            "records": 711,
+            "labeled_records": 711,
+            "counts": {
+              "negative": 387,
+              "neutral": 0,
+              "positive": 324
+            },
+            "label_coverage": 1.0
+          },
+          "ro": {
+            "records": 689,
+            "labeled_records": 689,
+            "counts": {
+              "negative": 338,
+              "neutral": 0,
+              "positive": 351
+            },
+            "label_coverage": 1.0
+          },
+          "ru": {
+            "records": 23734,
+            "labeled_records": 23734,
+            "counts": {
+              "negative": 3501,
+              "neutral": 3032,
+              "positive": 17201
+            },
+            "label_coverage": 1.0
+          },
+          "tr": {
+            "records": 682,
+            "labeled_records": 682,
+            "counts": {
+              "negative": 342,
+              "neutral": 0,
+              "positive": 340
+            },
+            "label_coverage": 1.0
+          },
+          "zh": {
+            "records": 670,
+            "labeled_records": 670,
+            "counts": {
+              "negative": 323,
+              "neutral": 0,
+              "positive": 347
+            },
+            "label_coverage": 1.0
+          }
+        },
+        "authenticity": {
+          "de": {
+            "records": 724,
+            "labeled_records": 724,
+            "counts": {
+              "authentic": 354,
+              "fake": 370
+            },
+            "label_coverage": 1.0
+          },
+          "en": {
+            "records": 692,
+            "labeled_records": 692,
+            "counts": {
+              "authentic": 354,
+              "fake": 338
+            },
+            "label_coverage": 1.0
+          },
+          "es": {
+            "records": 693,
+            "labeled_records": 693,
+            "counts": {
+              "authentic": 352,
+              "fake": 341
+            },
+            "label_coverage": 1.0
+          },
+          "fr": {
+            "records": 706,
+            "labeled_records": 706,
+            "counts": {
+              "authentic": 355,
+              "fake": 351
+            },
+            "label_coverage": 1.0
+          },
+          "it": {
+            "records": 699,
+            "labeled_records": 699,
+            "counts": {
+              "authentic": 353,
+              "fake": 346
+            },
+            "label_coverage": 1.0
+          },
+          "ko": {
+            "records": 711,
+            "labeled_records": 711,
+            "counts": {
+              "authentic": 377,
+              "fake": 334
+            },
+            "label_coverage": 1.0
+          },
+          "ro": {
+            "records": 689,
+            "labeled_records": 689,
+            "counts": {
+              "authentic": 335,
+              "fake": 354
+            },
+            "label_coverage": 1.0
+          },
+          "ru": {
+            "records": 23734,
+            "labeled_records": 734,
+            "counts": {
+              "authentic": 376,
+              "fake": 358
+            },
+            "label_coverage": 0.03092609758152861
+          },
+          "tr": {
+            "records": 682,
+            "labeled_records": 682,
+            "counts": {
+              "authentic": 327,
+              "fake": 355
+            },
+            "label_coverage": 1.0
+          },
+          "zh": {
+            "records": 670,
+            "labeled_records": 670,
+            "counts": {
+              "authentic": 317,
+              "fake": 353
+            },
+            "label_coverage": 1.0
+          }
+        }
+      },
+      "domain": {
+        "sentiment": {
+          "ecommerce": {
+            "records": 23000,
+            "labeled_records": 23000,
+            "counts": {
+              "negative": 3124,
+              "neutral": 3032,
+              "positive": 16844
+            },
+            "label_coverage": 1.0
+          },
+          "hospitality": {
+            "records": 7000,
+            "labeled_records": 7000,
+            "counts": {
+              "negative": 3522,
+              "neutral": 0,
+              "positive": 3478
+            },
+            "label_coverage": 1.0
+          }
+        },
+        "authenticity": {
+          "ecommerce": {
+            "records": 23000,
+            "labeled_records": 0,
+            "counts": {
+              "authentic": 0,
+              "fake": 0
+            },
+            "label_coverage": 0.0
+          },
+          "hospitality": {
+            "records": 7000,
+            "labeled_records": 7000,
+            "counts": {
+              "authentic": 3500,
+              "fake": 3500
+            },
+            "label_coverage": 1.0
+          }
+        }
+      }
+    },
+    "split_sizes": {
+      "train": 23990,
+      "valid": 3025,
+      "test": 2985
+    },
+    "split_overlap": {
+      "train_vs_valid": {
+        "exact_text_overlap": 0,
+        "record_id_overlap": 0,
+        "normalized_text_overlap": 0
+      },
+      "train_vs_test": {
+        "exact_text_overlap": 0,
+        "record_id_overlap": 0,
+        "normalized_text_overlap": 0
+      },
+      "valid_vs_test": {
+        "exact_text_overlap": 0,
+        "record_id_overlap": 0,
+        "normalized_text_overlap": 0
+      }
+    },
+    "tasks": {
+      "sentiment": {
+        "train_distribution": {
+          "labeled_records": 23990,
+          "counts": {
+            "negative": 5318,
+            "neutral": 2423,
+            "positive": 16249
+          },
+          "proportions": {
+            "negative": 0.2216756982075865,
+            "neutral": 0.10100041684035015,
+            "positive": 0.6773238849520633
+          },
+          "majority_label": "positive",
+          "minority_label": "neutral",
+          "minimum_class_support": 2423
+        },
+        "validation_distribution": {
+          "labeled_records": 3025,
+          "counts": {
+            "negative": 665,
+            "neutral": 303,
+            "positive": 2057
+          },
+          "proportions": {
+            "negative": 0.21983471074380165,
+            "neutral": 0.10016528925619834,
+            "positive": 0.68
+          },
+          "majority_label": "positive",
+          "minority_label": "neutral",
+          "minimum_class_support": 303
+        },
+        "test_distribution": {
+          "labeled_records": 2985,
+          "counts": {
+            "negative": 663,
+            "neutral": 306,
+            "positive": 2016
+          },
+          "proportions": {
+            "negative": 0.2221105527638191,
+            "neutral": 0.10251256281407035,
+            "positive": 0.6753768844221105
+          },
+          "majority_label": "positive",
+          "minority_label": "neutral",
+          "minimum_class_support": 306
+        },
+        "warnings": [],
+        "majority_baseline": {
+          "validation": {
+            "accuracy": 0.68,
+            "macro_f1": 0.2698412698412698,
+            "weighted_f1": 0.5504761904761905,
+            "precision_macro": 0.22666666666666668,
+            "recall_macro": 0.3333333333333333,
+            "support": 3025,
+            "per_label_support": {
+              "negative": 665,
+              "neutral": 303,
+              "positive": 2057
+            },
+            "confusion_matrix": [
+              [
+                0,
+                0,
+                665
+              ],
+              [
+                0,
+                0,
+                303
+              ],
+              [
+                0,
+                0,
+                2057
+              ]
+            ],
+            "majority_label": "positive"
+          },
+          "test": {
+            "accuracy": 0.6753768844221105,
+            "macro_f1": 0.26874625074985004,
+            "weighted_f1": 0.544515016594671,
+            "precision_macro": 0.2251256281407035,
+            "recall_macro": 0.3333333333333333,
+            "support": 2985,
+            "per_label_support": {
+              "negative": 663,
+              "neutral": 306,
+              "positive": 2016
+            },
+            "confusion_matrix": [
+              [
+                0,
+                0,
+                663
+              ],
+              [
+                0,
+                0,
+                306
+              ],
+              [
+                0,
+                0,
+                2016
+              ]
+            ],
+            "majority_label": "positive"
+          }
+        }
+      },
+      "authenticity": {
+        "train_distribution": {
+          "labeled_records": 5599,
+          "counts": {
+            "authentic": 2799,
+            "fake": 2800
+          },
+          "proportions": {
+            "authentic": 0.4999106983389891,
+            "fake": 0.5000893016610108
+          },
+          "majority_label": "fake",
+          "minority_label": "authentic",
+          "minimum_class_support": 2799
+        },
+        "validation_distribution": {
+          "labeled_records": 699,
+          "counts": {
+            "authentic": 350,
+            "fake": 349
+          },
+          "proportions": {
+            "authentic": 0.5007153075822603,
+            "fake": 0.49928469241773965
+          },
+          "majority_label": "authentic",
+          "minority_label": "fake",
+          "minimum_class_support": 349
+        },
+        "test_distribution": {
+          "labeled_records": 702,
+          "counts": {
+            "authentic": 351,
+            "fake": 351
+          },
+          "proportions": {
+            "authentic": 0.5,
+            "fake": 0.5
+          },
+          "majority_label": "authentic",
+          "minority_label": "authentic",
+          "minimum_class_support": 351
+        },
+        "warnings": [],
+        "majority_baseline": {
+          "validation": {
+            "accuracy": 0.49928469241773965,
+            "macro_f1": 0.3330152671755725,
+            "weighted_f1": 0.3325388504843342,
+            "precision_macro": 0.24964234620886983,
+            "recall_macro": 0.5,
+            "support": 699,
+            "per_label_support": {
+              "authentic": 350,
+              "fake": 349
+            },
+            "confusion_matrix": [
+              [
+                0,
+                350
+              ],
+              [
+                0,
+                349
+              ]
+            ],
+            "majority_label": "fake"
+          },
+          "test": {
+            "accuracy": 0.5,
+            "macro_f1": 0.3333333333333333,
+            "weighted_f1": 0.3333333333333333,
+            "precision_macro": 0.25,
+            "recall_macro": 0.5,
+            "support": 702,
+            "per_label_support": {
+              "authentic": 351,
+              "fake": 351
+            },
+            "confusion_matrix": [
+              [
+                0,
+                351
+              ],
+              [
+                0,
+                351
+              ]
+            ],
+            "majority_label": "fake"
+          }
+        }
+      }
+    },
+    "warnings": [
+      "Detected 557 normalized duplicate rows in the merged corpus; group-aware splitting is recommended.",
+      "Corpus mixes multiple domains; cross-domain robustness should be reported separately from aggregate scores.",
+      "Corpus mixes multiple languages; language-aware evaluation is required for strong claims."
+    ]
+  }
+}

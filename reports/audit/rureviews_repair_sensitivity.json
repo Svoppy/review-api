@@ -1,0 +1,156 @@
+{
+  "analysis": "exploratory_same_release_rureviews_sentiment_sensitivity",
+  "baseline_config": {
+    "class_weight": "balanced",
+    "max_features": 50000,
+    "max_iter": 1000,
+    "min_df": 1,
+    "ngram_range": [
+      1,
+      2
+    ],
+    "random_state": 42
+  },
+  "code_sha256": {
+    "scripts/audit_rureviews_repair_sensitivity.py": "2fddd128d328f7a4879f39a7f6a7c96349890d6acadcc00f891c5eeeed6c500c",
+    "src/reviewguard/data/pipeline.py": "bb9e889b8342a43542ea3cf7b6e3d194b3042b2eddb6240ac0208cdd0a65fda7",
+    "src/reviewguard/training/baseline.py": "fb3e1f93f661f9aeb40b8f1e96df1aacd870945dc49a1515051e2d0900baaa90"
+  },
+  "corrected_history_file_sha256": {
+    "data/processed/joint_reviews.article30k.v2.jsonl": "9467a71a8f3eb0909a13bc4d2f2a28e19e35b323e5686129454f4f887d3d87d1",
+    "data/processed/joint_reviews.article30k.v2.matched-both-labels.jsonl": "35cb5b1e53912d671cb0c9f7b10332882ada68e72c8e10b0a951935fba2b21fa"
+  },
+  "environment": {
+    "numpy": "2.5.3",
+    "platform": "macOS-26.2-arm64-arm-64bit",
+    "python": "3.12.12",
+    "scikit_learn": "1.9.1",
+    "scipy": "1.18.1",
+    "thread_limit": 1
+  },
+  "holdout": {
+    "conflicting_label_groups_excluded": 56,
+    "corrected_pool_rureviews_ordinals": 3000,
+    "directly_contained_groups_excluded": 969,
+    "eligible_unique_texts_per_class": {
+      "negative": 16471,
+      "neutral": 14908,
+      "positive": 16604
+    },
+    "exact_text_screened_groups": 49008,
+    "holdout_identity_sha256": "3e5354e2ccf2d6629360831db19a498604b1587df9ba9acbe0e5d699ea70c0b4",
+    "holdout_rows": 900,
+    "holdout_support": {
+      "negative": 300,
+      "neutral": 300,
+      "positive": 300
+    },
+    "legacy_pool_rureviews_ordinals": 23826,
+    "legacy_rows_replayed": 60602,
+    "raw_nonempty_rows": 89999,
+    "raw_rows_excluded_by_ordinal_union": 38591,
+    "raw_rows_overlapping_legacy_spans": 36769,
+    "selection_seed": 42
+  },
+  "legacy_history_file_sha256": {
+    "data/processed/joint_reviews.article20k.jsonl": "6c73690a618f59b4d8708f1813506e52c1f95e6b09bfd9accf41e685662e90a7",
+    "data/processed/joint_reviews.article30k.jsonl": "a296cf7bb8cb0dbb3eebd8a0cc9c478422e9f5959836bc4d20915f9f81c9c5fc",
+    "data/processed/joint_reviews.article80k.candidate.jsonl": "d730951345508e53031a4069dbf1e988983fd8903f6e453692e1ed112ac9d9ec",
+    "data/processed/joint_reviews.balanced6k.jsonl": "67c52e97141488c6d5eb4fb2f74837bdd5fcf8dc26f1dbcf7c73e488367ec719",
+    "data/processed/joint_reviews.pilot.jsonl": "eb34be692d0055f260262f7aa221fdc1c4087bf7f89c7adf4a3f8da865096e38",
+    "data/processed/joint_reviews.pilot1k.jsonl": "ba75644e212b927f971dc76e4f34300139fc99058d9c1891d97f93015f13cf12",
+    "data/processed/learning_curves/joint_reviews.article20k.1000.jsonl": "861afb6c13f0e01246fbca557c6adf02091ab7b2ff8c76165d9ea0e199840077",
+    "data/processed/learning_curves/joint_reviews.article20k.2000.jsonl": "42c319cbbbe2d1cb2fea40f13a638735e4ef0aff971424d30988210295931f1a",
+    "data/processed/learning_curves/joint_reviews.article20k.500.jsonl": "cde58f7201aa21fa700f5a4ae42e48b577bff3451947787490dc4457b88d52d2",
+    "data/processed/learning_curves/joint_reviews.article20k.5000.jsonl": "038ed650accdcaa5f789daef2d6390468f4e5454e5f71f4e285e598a9336459c"
+  },
+  "legacy_loader_reference_commit": "64cf0a580d4a28434454aba763bec51ff052c689",
+  "mapping_file_sha256": {
+    "data/processed/rureviews.jsonl": "b13411df9ea30100bb7afbc4a45862d92b06d4bbae310836add46a9a702a98fc",
+    "data/processed/rureviews.v2.jsonl": "1655cbf6cb8a24ea891a61d8d992bb34b035671d376f0d551ec6f579cfce6ad3",
+    "data/raw/rureviews/women-clothing-accessories.3-class.balanced.csv": "db226708d966a1506560136ef85b33ea326eaf6119465d4b1edb5bf9395330fd"
+  },
+  "paired_bootstrap": {
+    "comparison": "v2_minus_v1",
+    "interval": "95 percent percentile interval, resampling the same test texts for both arms within their true label",
+    "metrics": {
+      "macro_f1": {
+        "estimate": 0.08142712888833592,
+        "lower": 0.04847601641018481,
+        "upper": 0.11587496880974464
+      },
+      "neutral_recall": {
+        "estimate": 0.6233333333333334,
+        "lower": 0.5733333333333333,
+        "upper": 0.6766666666666666
+      }
+    },
+    "resamples": 2000,
+    "seed": 20261125
+  },
+  "results": {
+    "v1": {
+      "confusion_matrix": [
+        [
+          264,
+          20,
+          16
+        ],
+        [
+          176,
+          43,
+          81
+        ],
+        [
+          15,
+          8,
+          277
+        ]
+      ],
+      "macro_f1": 0.5843673784122673,
+      "neutral_f1": 0.23180592991913745,
+      "neutral_recall": 0.14333333333333334,
+      "training_class_support": {
+        "negative": 7103,
+        "neutral": 2030,
+        "positive": 20867
+      },
+      "training_rows": 30000
+    },
+    "v2": {
+      "confusion_matrix": [
+        [
+          158,
+          137,
+          5
+        ],
+        [
+          49,
+          230,
+          21
+        ],
+        [
+          4,
+          91,
+          205
+        ]
+      ],
+      "macro_f1": 0.6657945073006032,
+      "neutral_f1": 0.6068601583113457,
+      "neutral_recall": 0.7666666666666667,
+      "training_class_support": {
+        "negative": 6646,
+        "neutral": 3032,
+        "positive": 20322
+      },
+      "training_rows": 30000
+    }
+  },
+  "scope": "Two deterministic TF-IDF/logistic-regression fits estimate the joint change from normalization and quota resampling under one balanced, screened same-release test. The test does not establish near-duplicate, entity, or external-source independence and the result does not estimate a Transformer effect.",
+  "sentiment_labels_order": [
+    "negative",
+    "neutral",
+    "positive"
+  ],
+  "workspace_history_cutoff": "2026-11-25"
+}

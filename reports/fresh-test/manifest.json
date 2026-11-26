@@ -1,0 +1,148 @@
+{
+  "kind": "fresh_entity_disjoint_test",
+  "frozen_before_training": true,
+  "selection_seed": 42,
+  "code_sha256": "023a7b8ef52d3f5e94f45e0e65571b40cc9903203bc1a75d40895d34c6a9f049",
+  "screening_pools": {
+    "data/processed/joint_reviews.article20k.jsonl": "6c73690a618f59b4d8708f1813506e52c1f95e6b09bfd9accf41e685662e90a7",
+    "data/processed/joint_reviews.article30k.jsonl": "a296cf7bb8cb0dbb3eebd8a0cc9c478422e9f5959836bc4d20915f9f81c9c5fc",
+    "data/processed/joint_reviews.article30k.v2.jsonl": "9467a71a8f3eb0909a13bc4d2f2a28e19e35b323e5686129454f4f887d3d87d1",
+    "data/processed/joint_reviews.article30k.v2.matched-both-labels.jsonl": "35cb5b1e53912d671cb0c9f7b10332882ada68e72c8e10b0a951935fba2b21fa",
+    "data/processed/joint_reviews.balanced6k.jsonl": "67c52e97141488c6d5eb4fb2f74837bdd5fcf8dc26f1dbcf7c73e488367ec719",
+    "data/processed/joint_reviews.maide7k.jsonl": "1ea8c1b7fcb40b3edd5ee4582b6ed9997385c14445d8502649cad289951b6f6d",
+    "data/processed/joint_reviews.pilot.jsonl": "eb34be692d0055f260262f7aa221fdc1c4087bf7f89c7adf4a3f8da865096e38",
+    "data/processed/joint_reviews.pilot1k.jsonl": "ba75644e212b927f971dc76e4f34300139fc99058d9c1891d97f93015f13cf12",
+    "data/processed/learning_curves/joint_reviews.article20k.1000.jsonl": "861afb6c13f0e01246fbca557c6adf02091ab7b2ff8c76165d9ea0e199840077",
+    "data/processed/learning_curves/joint_reviews.article20k.2000.jsonl": "42c319cbbbe2d1cb2fea40f13a638735e4ef0aff971424d30988210295931f1a",
+    "data/processed/learning_curves/joint_reviews.article20k.500.jsonl": "cde58f7201aa21fa700f5a4ae42e48b577bff3451947787490dc4457b88d52d2",
+    "data/processed/learning_curves/joint_reviews.article20k.5000.jsonl": "038ed650accdcaa5f789daef2d6390468f4e5454e5f71f4e285e598a9336459c",
+    "data/processed/maide_up.pilot.jsonl": "52121fd1326da3e87745b13d737a346ebd08126617b916917a84eebfc5ae79c1",
+    "data/processed/maide_up.pilot1k.jsonl": "c50b959b10c4cca2ef461160433b59db2de8c29894654389ba203d2aa0cae0e9",
+    "data/processed/rureviews.pilot.jsonl": "dd5d11daa1fc7f25057417d6b1fde71d2580f52c97847d2cc58b5f98ef1f3ce4",
+    "data/processed/rureviews.pilot1k.jsonl": "27c96d58c44d1895e5bdf9bfbef162373a875aec49a9b0eb0512481daa04fa36"
+  },
+  "exposed_counts": {
+    "products": 12545,
+    "users": 4195,
+    "normalized_texts": 44636
+  },
+  "components": {
+    "perekrestok": {
+      "rows": 899,
+      "sha256": "f48575edabd48b26717d33cae94032c25aa15f3d03ea87fba8fe0043d4f470ed"
+    },
+    "wildberries": {
+      "rows": 901,
+      "sha256": "8e35fda5deb04473adf252f18266df3fabf67bdee5ba2d8f56443ca2fc48f5b5"
+    },
+    "rureviews": {
+      "rows": 900,
+      "sha256": "4f5f04bcdc510095c0fdd190f5d20fe06e5fcb9408ea369188491d5ab2c20794"
+    },
+    "maide_up": {
+      "rows": 163,
+      "sha256": "145e30b958282aca81e1b9ca240fc773940822d53bb07ebe990b1a443648f268"
+    }
+  },
+  "audit": {
+    "perekrestok": {
+      "pool_rows_with_label": 642681,
+      "excluded": {
+        "user_seen": 142632,
+        "product_seen": 440665,
+        "fewer_than_3_tokens": 1622,
+        "repeated_text_in_pool": 3772,
+        "text_seen": 2360,
+        "token_containment_in_screened_prefix": 45
+      },
+      "eligible_products": 11404,
+      "eligible_one_per_product_by_class": {
+        "negative": 422,
+        "neutral": 185,
+        "positive": 10797
+      },
+      "selected_by_class": {
+        "negative": 362,
+        "neutral": 137,
+        "positive": 400
+      }
+    },
+    "wildberries": {
+      "pool_rows_with_label": 27248,
+      "excluded": {
+        "product_seen": 23174,
+        "token_containment_in_screened_prefix": 30
+      },
+      "eligible_products": 2062,
+      "eligible_one_per_product_by_class": {
+        "negative": 328,
+        "neutral": 179,
+        "positive": 1555
+      },
+      "selected_by_class": {
+        "negative": 324,
+        "neutral": 177,
+        "positive": 400
+      }
+    },
+    "rureviews": {
+      "reused_holdout": {
+        "raw_nonempty_rows": 89999,
+        "legacy_rows_replayed": 60602,
+        "legacy_pool_rureviews_ordinals": 23826,
+        "raw_rows_overlapping_legacy_spans": 36769,
+        "corrected_pool_rureviews_ordinals": 3000,
+        "raw_rows_excluded_by_ordinal_union": 38591,
+        "exact_text_screened_groups": 49008,
+        "conflicting_label_groups_excluded": 56,
+        "directly_contained_groups_excluded": 969,
+        "eligible_unique_texts_per_class": {
+          "negative": 16471,
+          "neutral": 14908,
+          "positive": 16604
+        },
+        "selection_seed": 42,
+        "holdout_rows": 900,
+        "holdout_support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "holdout_identity_sha256": "3e5354e2ccf2d6629360831db19a498604b1587df9ba9acbe0e5d699ea70c0b4"
+      },
+      "note": "scored before only by the TF-IDF repair diagnostic"
+    },
+    "maide_up": {
+      "pool_rows_with_provenance": 19985,
+      "excluded": {
+        "hotel_seen": 19821,
+        "text_seen": 1,
+        "token_containment": 0
+      },
+      "selected": 163,
+      "hotels": 80,
+      "provenance_support": {
+        "authentic": 78,
+        "fake": 85
+      },
+      "sentiment_support": {
+        "negative": 30,
+        "positive": 133
+      },
+      "languages": {
+        "ro": 6,
+        "de": 4,
+        "ko": 12,
+        "tr": 34,
+        "zh": 103,
+        "it": 2,
+        "es": 2
+      }
+    }
+  },
+  "analysis_plan": {
+    "primary": "per-component Macro-F1 (sentiment: negative/neutral/positive; maide_up: provenance), paired v2-minus-v1 and multitask-minus-single-task",
+    "uncertainty": "paired bootstrap over test records (one record per product), 2000 replicates; seed-averaged statistic",
+    "checkpoint": "last optimizer step; no test-driven selection"
+  }
+}
