@@ -23,3 +23,16 @@ data/processed/*
 .jenkins_home/
 .jenkins_home.initialization-attempt/
 devops/jenkins/local-ci-source/
+
+# Local tool / build scratch
+.idea/
+.chart-data-*/
+.presentation-build/
+tmp_pytest_base/
+output/
+
+# Personal coursework outputs (kept outside version control)
+Claude outputs/
+
+# Split data copies are data, not reports
+reports/group-heldout/**/*.jsonl
