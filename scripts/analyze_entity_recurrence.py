@@ -230,6 +230,7 @@ def main() -> int:
     parser.add_argument("--replicates", type=int, default=2000)
     parser.add_argument("--device", default="mps")
     parser.add_argument("--skip-transformers", action="store_true")
+    parser.add_argument("--extra-dir", type=Path, default=Path("reports/extra-systems/predictions"))
     args = parser.parse_args()
 
     random.seed(42)
@@ -272,6 +273,24 @@ def main() -> int:
             results.append(summarize("multitask_xlmr", task, test, mt_preds[task], product_seen, user_seen, args.replicates))
             results.append(summarize("single_task_xlmr", task, test, st_preds[task], product_seen, user_seen, args.replicates))
 
+        # Stage-3 paired XLM-R and the mBERT encoder control: same config, split and seeds.
+        for label, root in (
+            ("multitask_xlmr_repair_v1", Path("models/multiseed/repair-paired-v1/multitask")),
+            ("multitask_mbert_v1", Path("models/multiseed/mbert-v1/multitask")),
+            ("multitask_mdeberta_v1", Path("models/multiseed/mdeberta-v1/multitask")),
+        ):
+            paths = [root / f"seed-{seed}" for seed in (11, 21, 42) if (root / f"seed-{seed}" / "metadata.json").exists()]
+            if not paths:
+                continue
+            preds = {"sentiment": [], "authenticity": []}
+            for path in paths:
+                out = predict_multitask(path, test, args.device)
+                for task in TASKS:
+                    preds[task].append(out[task])
+            for task in TASKS:
+                results.append(summarize(label, task, test, preds[task], product_seen, user_seen, args.replicates))
+            print(f"scored {label} ({len(paths)} seeds)", flush=True)
+
         for name in ("multitask", "single-task-sentiment", "single-task-authenticity"):
             stored = []
             for seed in SEEDS:
@@ -284,8 +303,22 @@ def main() -> int:
                     stored.append(metrics.get("macro_f1") or metrics.get(task, {}).get("macro_f1"))
             stored_check[name] = stored
 
+    # Extra systems trained on (or never trained on) v1 only; zero-shot systems act as a no-memorisation control.
+    extra_sha: dict[str, str] = {}
+    for path in sorted(args.extra_dir.glob("*.json")) if args.extra_dir.exists() else []:
+        extra = json.loads(path.read_text())
+        snapshot = extra.get("train_snapshot")
+        if snapshot is not None and Path(snapshot).name != args.input.name:
+            continue  # e.g. char_tfidf_v2: its train partition overlaps the v1 test
+        for task, preds in extra.get("predictions", {}).get("v1_test", {}).items():
+            if len(preds) != len(test):
+                raise SystemExit(f"{path} v1_test predictions are not aligned with the reconstructed split")
+            results.append(summarize(path.stem, task, test, [preds], product_seen, user_seen, args.replicates))
+        extra_sha[path.stem] = sha256_file(path)
+
     payload = {
         "kind": "entity_recurrence_seen_unseen",
+        "extra_prediction_files_sha256": extra_sha,
         "input_path": str(args.input),
         "input_sha256": sha256_file(args.input),
         "code_sha256": sha256_file(Path(__file__)),

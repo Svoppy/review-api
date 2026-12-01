@@ -36,3 +36,4 @@ Claude outputs/
 
 # Split data copies are data, not reports
 reports/group-heldout/**/*.jsonl
+.venv-mlx/

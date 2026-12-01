@@ -7,6 +7,12 @@ is out of bounds`` and ``index -1``), which either crashes or silently corrupts
 attention. The patch below computes the integer index pipeline on CPU and
 passes contiguous indices to ``gather``. Numerics are unchanged on CPU/CUDA;
 only DeBERTa-v2 is affected, other encoders never touch this module.
+
+Note (2026-11-26/27): smoke tests run while another training job shared the GPU
+gave run-to-run variation for mDeBERTa (and a corrupted XLM-R epoch). With the GPU
+to itself and this patch, mDeBERTa, mBERT and XLM-R all matched CPU within 4e-5,
+identically across three runs (reports/extra-systems/mps_encoder_stability.json).
+Never share the MPS device between jobs.
 """
 
 from __future__ import annotations

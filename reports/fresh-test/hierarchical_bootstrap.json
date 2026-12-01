@@ -1,0 +1,322 @@
+{
+  "kind": "fresh_test_seed_and_record_bootstrap",
+  "bootstrap": "two-level: seed pairs resampled with replacement, then test records (MAiDE-up: hotel clusters); percentile 95% CI",
+  "cache_sha256": "5cb62d722b1c32484e170190320814874801b8291d438cf5af1e95cd0f879ccb",
+  "code_sha256": "57c16100ae81986a101992063b2e38c823f5fbd2fb6a9b82dd49e36f0ebd1ef2",
+  "primary_family": [
+    "repair_xlmr_v2_minus_v1:sentiment_perekrestok",
+    "repair_xlmr_v2_minus_v1:sentiment_wildberries",
+    "repair_xlmr_v2_minus_v1:sentiment_rureviews",
+    "repair_xlmr_v2_minus_v1:sentiment_maide_binary",
+    "repair_xlmr_v2_minus_v1:provenance_maide",
+    "matched_mt_minus_st:sentiment_maide_binary",
+    "matched_mt_minus_st:provenance_maide"
+  ],
+  "secondary_unadjusted": [
+    "xlmr_v1_minus_tfidf_v1:sentiment_ecommerce_pooled",
+    "xlmr_v1_minus_tfidf_v1:provenance_maide",
+    "xlmr_v2_minus_tfidf_v2:sentiment_ecommerce_pooled",
+    "xlmr_v2_minus_tfidf_v2:provenance_maide",
+    "mdeberta_v1_minus_tfidf_v1:sentiment_ecommerce_pooled",
+    "mdeberta_v1_minus_tfidf_v1:provenance_maide"
+  ],
+  "comparisons": {
+    "repair_xlmr_v2_minus_v1:sentiment_perekrestok": {
+      "difference": -0.025384384019089785,
+      "ci95": [
+        -0.047837969165585775,
+        -0.0021789774688438924
+      ],
+      "bootstrap_sign_p": 0.031,
+      "pairs": 3,
+      "clusters": 899,
+      "replicates": 2000,
+      "holm_p_primary_family": 0.186
+    },
+    "repair_xlmr_v2_minus_v1:sentiment_wildberries": {
+      "difference": 0.023872317384081576,
+      "ci95": [
+        -0.003938503199649668,
+        0.05023608241379181
+      ],
+      "bootstrap_sign_p": 0.087,
+      "pairs": 3,
+      "clusters": 901,
+      "replicates": 2000,
+      "holm_p_primary_family": 0.43499999999999994
+    },
+    "repair_xlmr_v2_minus_v1:sentiment_rureviews": {
+      "difference": 0.15426605929328432,
+      "ci95": [
+        0.1235917758321526,
+        0.1851520312943194
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 900,
+      "replicates": 2000,
+      "holm_p_primary_family": 0.0
+    },
+    "repair_xlmr_v2_minus_v1:sentiment_ecommerce_pooled": {
+      "difference": 0.054976865092225734,
+      "ci95": [
+        0.03904862527847425,
+        0.07093132282284101
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "repair_xlmr_v2_minus_v1:sentiment_maide_binary": {
+      "difference": 0.003403763699412717,
+      "ci95": [
+        -0.05032343077968563,
+        0.05784054019092934
+      ],
+      "bootstrap_sign_p": 0.929,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000,
+      "holm_p_primary_family": 1.0
+    },
+    "repair_xlmr_v2_minus_v1:provenance_maide": {
+      "difference": 0.004174483364650428,
+      "ci95": [
+        -0.019758339023497117,
+        0.026518517622233447
+      ],
+      "bootstrap_sign_p": 0.726,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000,
+      "holm_p_primary_family": 1.0
+    },
+    "matched_mt_minus_st:sentiment_maide_binary": {
+      "difference": 0.003546731490878141,
+      "ci95": [
+        -0.03886725159415636,
+        0.04272123563908283
+      ],
+      "bootstrap_sign_p": 0.909,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000,
+      "holm_p_primary_family": 1.0
+    },
+    "matched_mt_minus_st:provenance_maide": {
+      "difference": 0.014492916358940641,
+      "ci95": [
+        -0.012944157236694781,
+        0.04326186167648907
+      ],
+      "bootstrap_sign_p": 0.277,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000,
+      "holm_p_primary_family": 1.0
+    },
+    "encoder_mbert_minus_xlmr_v1:sentiment_ecommerce_pooled": {
+      "difference": -0.03137542378384025,
+      "ci95": [
+        -0.045551576174332,
+        -0.01781483535103494
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "encoder_mbert_minus_xlmr_v1:sentiment_maide_binary": {
+      "difference": 0.016544060713897652,
+      "ci95": [
+        -0.04306227690465978,
+        0.0676247458885739
+      ],
+      "bootstrap_sign_p": 0.531,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "encoder_mbert_minus_xlmr_v1:provenance_maide": {
+      "difference": 0.004146043007204521,
+      "ci95": [
+        -0.023822989254190446,
+        0.02794041819349985
+      ],
+      "bootstrap_sign_p": 0.737,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "encoder_mdeberta_minus_xlmr_v1:sentiment_ecommerce_pooled": {
+      "difference": 0.018282373467813768,
+      "ci95": [
+        0.0029637628056354394,
+        0.034711692704717814
+      ],
+      "bootstrap_sign_p": 0.023,
+      "pairs": 3,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "encoder_mdeberta_minus_xlmr_v1:sentiment_maide_binary": {
+      "difference": 0.010032769695422106,
+      "ci95": [
+        -0.03188682256263791,
+        0.05340701359156802
+      ],
+      "bootstrap_sign_p": 0.586,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "encoder_mdeberta_minus_xlmr_v1:provenance_maide": {
+      "difference": -0.010282617680974012,
+      "ci95": [
+        -0.03950334667011179,
+        0.017290449109654136
+      ],
+      "bootstrap_sign_p": 0.468,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "xlmr_v1_minus_tfidf_v1:sentiment_ecommerce_pooled": {
+      "difference": 0.011204278247443411,
+      "ci95": [
+        -0.005680801173883901,
+        0.029495637836881118
+      ],
+      "bootstrap_sign_p": 0.214,
+      "pairs": 3,
+      "clusters": 2700,
+      "replicates": 2000,
+      "record_only": {
+        "difference": 0.011204278247443411,
+        "ci95": [
+          -0.005429636750841893,
+          0.028021244631070395
+        ],
+        "bootstrap_sign_p": 0.183,
+        "pairs": 3,
+        "clusters": 2700,
+        "replicates": 2000
+      }
+    },
+    "xlmr_v1_minus_tfidf_v1:provenance_maide": {
+      "difference": 0.1863671476322362,
+      "ci95": [
+        0.11445019613325275,
+        0.2591609246896394
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000,
+      "record_only": {
+        "difference": 0.1863671476322362,
+        "ci95": [
+          0.12038725642366795,
+          0.25782564919317325
+        ],
+        "bootstrap_sign_p": 0.0,
+        "pairs": 3,
+        "clusters": 80,
+        "replicates": 2000
+      }
+    },
+    "xlmr_v2_minus_tfidf_v2:sentiment_ecommerce_pooled": {
+      "difference": 0.04243206293306186,
+      "ci95": [
+        0.02480063599402346,
+        0.059884020165577055
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 2700,
+      "replicates": 2000,
+      "record_only": {
+        "difference": 0.04243206293306186,
+        "ci95": [
+          0.02599536956674501,
+          0.05776840966057722
+        ],
+        "bootstrap_sign_p": 0.0,
+        "pairs": 3,
+        "clusters": 2700,
+        "replicates": 2000
+      }
+    },
+    "xlmr_v2_minus_tfidf_v2:provenance_maide": {
+      "difference": 0.19054163099688662,
+      "ci95": [
+        0.12417039844607335,
+        0.265351659624082
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000,
+      "record_only": {
+        "difference": 0.19054163099688662,
+        "ci95": [
+          0.12424467416553363,
+          0.2592795171815965
+        ],
+        "bootstrap_sign_p": 0.0,
+        "pairs": 3,
+        "clusters": 80,
+        "replicates": 2000
+      }
+    },
+    "mdeberta_v1_minus_tfidf_v1:sentiment_ecommerce_pooled": {
+      "difference": 0.02948665171525718,
+      "ci95": [
+        0.011057607837831116,
+        0.04838949567827427
+      ],
+      "bootstrap_sign_p": 0.002,
+      "pairs": 3,
+      "clusters": 2700,
+      "replicates": 2000,
+      "record_only": {
+        "difference": 0.02948665171525718,
+        "ci95": [
+          0.012339263496539354,
+          0.04631730916398055
+        ],
+        "bootstrap_sign_p": 0.0,
+        "pairs": 3,
+        "clusters": 2700,
+        "replicates": 2000
+      }
+    },
+    "mdeberta_v1_minus_tfidf_v1:provenance_maide": {
+      "difference": 0.1760845299512622,
+      "ci95": [
+        0.10551565623613157,
+        0.24578023040427363
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000,
+      "record_only": {
+        "difference": 0.1760845299512622,
+        "ci95": [
+          0.10975438169605639,
+          0.2479596350186513
+        ],
+        "bootstrap_sign_p": 0.0,
+        "pairs": 3,
+        "clusters": 80,
+        "replicates": 2000
+      }
+    }
+  },
+  "runtime": {
+    "python": "3.12.12",
+    "platform": "macOS-26.2-arm64-arm-64bit"
+  }
+}

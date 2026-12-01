@@ -1,0 +1,28 @@
+embedding v1_train (23975 rows) with e5 on mps
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 8070.80it/s]
+  e5: 64/23975
+  e5: 6464/23975
+  e5: 12864/23975
+  e5: 19264/23975
+embedding v1_valid (3013 rows) with e5 on mps
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 6455.77it/s]
+  e5: 64/3013
+embedding v1_test (3012 rows) with e5 on mps
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 14173.80it/s]
+  e5: 64/3012
+embedding fresh (2863 rows) with e5 on mps
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 12222.02it/s]
+  e5: 64/2863
+embedding kazsandra (22500 rows) with e5 on mps
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 12736.00it/s]
+  e5: 64/22500
+  e5: 6464/22500
+  e5: 12864/22500
+  e5: 19264/22500
+embedding yandex (22500 rows) with e5 on mps
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 12930.54it/s]
+  e5: 64/22500
+  e5: 6464/22500
+  e5: 12864/22500
+  e5: 19264/22500
+wrote /Users/diaskazikhanov/Desktop/aitu/nirm/reports/extra-systems/predictions/probe_e5.json

@@ -1,0 +1,15 @@
+scoring 1564 labelled records
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 3593.03it/s]
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 5655.11it/s]
+  scored 0/1564
+  scored 200/1564
+  scored 400/1564
+  scored 600/1564
+  scored 800/1564
+  scored 1000/1564
+  scored 1200/1564
+  scored 1400/1564
+wrote /Users/diaskazikhanov/Desktop/aitu/nirm/reports/extra-systems/predictions/detector_fast_detectgpt.json
+fast_detectgpt {"threshold_oriented": -0.949540764093399, "valid_macro_f1": 0.6512, "v1_valid": {"n": 701, "auroc": 0.6968, "macro_f1_at_valid_threshold": 0.6512}, "v1_test": {"n": 700, "auroc": 0.7109, "macro_f1_at_valid_threshold": 0.6728}, "fresh": {"n": 163, "auroc": 0.6187, "macro_f1_at_valid_threshold": 0.5476}}
+wrote /Users/diaskazikhanov/Desktop/aitu/nirm/reports/extra-systems/predictions/detector_binoculars.json
+binoculars {"threshold_oriented": -1.0493345260620117, "valid_macro_f1": 0.6797, "v1_valid": {"n": 701, "auroc": 0.7503, "macro_f1_at_valid_threshold": 0.6797}, "v1_test": {"n": 700, "auroc": 0.7593, "macro_f1_at_valid_threshold": 0.686}, "fresh": {"n": 163, "auroc": 0.676, "macro_f1_at_valid_threshold": 0.5627}}

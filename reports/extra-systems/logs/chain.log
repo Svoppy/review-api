@@ -1,0 +1,29 @@
+[chain] stage3 not running any more 2026-11-27 09:56:07
+[chain] start stage3_rerun 2026-11-27 09:56:07
+[chain] end stage3_rerun rc=0 2026-11-27 11:58:53
+[chain] start mps_stability 2026-11-27 11:58:53
+[chain] end mps_stability rc=0 2026-11-27 11:59:26
+[chain] start probe_e5 2026-11-27 11:59:26
+[chain] end probe_e5 rc=0 2026-11-27 12:04:29
+[chain] start probe_bge 2026-11-27 12:04:29
+[chain] end probe_bge rc=0 2026-11-27 12:19:42
+[chain] start detectors 2026-11-27 12:19:42
+[chain] end detectors rc=0 2026-11-27 12:28:03
+[chain] start llm_run 2026-11-27 12:28:03
+[chain] end llm_run rc=0 2026-11-27 13:32:39
+[chain] start llm_collect 2026-11-27 13:32:39
+[chain] end llm_collect rc=0 2026-11-27 13:32:45
+[chain] start mbert 2026-11-27 13:32:45
+[chain] end mbert rc=0 2026-11-27 18:11:55
+[chain] start eval_fresh 2026-11-27 18:11:55
+[chain] end eval_fresh rc=0 2026-11-27 18:45:42
+[chain] start entity_recurrence 2026-11-27 18:45:42
+[chain] end entity_recurrence rc=0 2026-11-27 19:09:51
+EXTRA_CHAIN_DONE 2026-11-27 19:09:51
+[chain] start mdeberta 2026-11-27 19:10:59
+[chain] end mdeberta rc=0 2026-11-28 06:14:48
+[chain] start eval_fresh_final 2026-11-28 06:14:48
+[chain] end eval_fresh_final rc=0 2026-11-28 06:41:48
+[chain] start entity_recurrence_final 2026-11-28 06:41:48
+[chain] end entity_recurrence_final rc=0 2026-11-28 07:10:47
+MDEBERTA_FOLLOWUP_DONE 2026-11-28 07:10:47

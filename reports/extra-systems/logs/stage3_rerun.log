@@ -1,0 +1,26 @@
+[run] multitask seed-11
+      .venv312/bin/python -m reviewguard.training multitask --input data/processed/joint_reviews.article30k.jsonl --export-dir models/multiseed/repair-paired-v1/multitask/seed-11 --train-size 0.8 --valid-size 0.1 --test-size 0.1 --split-random-state 42 --train-random-state 11 --config configs/model.article30k.repair-paired.yaml
+[reuse] multitask seed-21
+[reuse] multitask seed-42
+[done] wrote reports/multiseed/repair-paired-v1/summary.json
+[done] wrote reports/multiseed/repair-paired-v1/metrics_table.csv
+[done] wrote reports/multiseed/repair-paired-v1/summary.md
+[reuse] multitask seed-11
+[reuse] multitask seed-21
+[reuse] multitask seed-42
+[done] wrote reports/multiseed/repair-paired-v2/summary.json
+[done] wrote reports/multiseed/repair-paired-v2/metrics_table.csv
+[done] wrote reports/multiseed/repair-paired-v2/summary.md
+[reuse] multitask seed-11
+[reuse] multitask seed-21
+[reuse] multitask seed-42
+[reuse] single-task-sentiment seed-11
+[reuse] single-task-sentiment seed-21
+[reuse] single-task-sentiment seed-42
+[reuse] single-task-authenticity seed-11
+[reuse] single-task-authenticity seed-21
+[reuse] single-task-authenticity seed-42
+[done] wrote reports/multiseed/matched-fresh/summary.json
+[done] wrote reports/multiseed/matched-fresh/metrics_table.csv
+[done] wrote reports/multiseed/matched-fresh/summary.md
+STAGE3_DONE
