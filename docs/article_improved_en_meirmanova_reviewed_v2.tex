@@ -58,30 +58,32 @@ Labelled Multilingual Review Corpus\par}
 \end{center}
 
 \begin{abstract}
-We audit two versions of a 30,000-record review corpus assembled from four
-sources for sentiment and human-versus-AI provenance, and test how the
-audit findings change model comparisons. Sentiment labels cover the whole
-corpus but follow different source rules; provenance labels cover 7,000
-MAiDE-up hotel reviews. Correcting a RuReviews parsing defect left 27,000
-records unchanged but raised neutral labels in the RuReviews sample from
-2 to 1,004. Text-grouped splits had no cross-partition text overlap, yet
-train and test shared 1,438 product or hotel identifiers and 187 user
-identifiers. Scoring seen and unseen entities separately, with a
-zero-shot language model as a control that cannot memorize entities,
-showed that most seen-versus-unseen gaps reflect differences in
-difficulty; a residual dependence on familiar hotels remained for a
-TF--IDF baseline. We then froze a fresh test of 2,863 reviews whose
-products, hotels and users were absent from all earlier corpora. With
-configuration and seeds fixed, retraining XLM-RoBERTa on the repaired
-snapshot raised RuReviews Macro-F1 by 0.154 (95\% interval
-$[0.126,0.181]$) through higher neutral recall but lowered Perekrestok
-Macro-F1 by a seed-sensitive 0.025. A matched multitask versus single-task comparison
-showed no difference after Holm correction. Further encoders,
-embedding probes and zero-shot systems did not change either conclusion. On unseen
-products, XLM-R trained on the original corpus did not beat TF--IDF on
-sentiment, but on the repaired corpus it led by 0.042, and
-provenance Macro-F1 on 163 reviews of 80 unseen hotels stayed at 0.93--0.94. We summarize the
-checks as an audit protocol for multi-source corpora with partial labels.
+Review classifiers are often trained on corpora merged from several
+sources, in which label rules differ and the same products or users
+recur in training and test. Such properties can change model
+comparisons, yet they are rarely audited.
+We audit the 30,000-record multilingual corpus behind ReviewGuard,
+built from four sources for review sentiment and for separating human-written
+from AI-generated hotel reviews, and measure how the findings change
+comparisons. A parsing defect had left one source with 2 neutral
+reviews; the repaired version has 1,004, while the other 27,000 records
+are unchanged. The original split held out identical texts but shared
+1,438 product or hotel identifiers between training and test. Scoring
+seen and unseen entities, with a language model never trained on the
+corpus as a control, showed that most score gaps reflected difficulty,
+not memorization. We then fixed, before training,
+a test of 2,863 reviews whose products, hotels and users were absent
+from earlier data, and retrained XLM-RoBERTa under matched
+settings. The repair raised Macro-F1 on the affected source by 0.154
+(95\% interval 0.126--0.181), with a small, seed-sensitive loss on
+another source. Multitask training gave no reliable advantage
+over single-task training. On unseen products, the model trained on the
+original corpus did not outperform a TF--IDF baseline, whereas training
+on the repaired corpus gave a 0.042 lead; human-versus-AI detection on
+80 unseen hotels stayed at 0.93--0.94 Macro-F1. Other encoders and
+zero-shot systems left these conclusions intact. We distil the
+checks into a protocol for multi-source corpora with partial
+labels.
 \end{abstract}
 
 \noindent\textbf{Keywords.} Corpus auditing, partial labels, review sentiment,
