@@ -1,0 +1,33 @@
+{
+  "results": {
+    "xlm-roberta-base": {
+      "revision": "e73636d4f797dec63c3081bb6ed5c7b0bb3f2089",
+      "cls_abs_mean": 0.10583142191171646,
+      "max_abs_mps_minus_cpu": [
+        2.002716064453125e-05,
+        2.002716064453125e-05,
+        2.002716064453125e-05
+      ]
+    },
+    "mbert": {
+      "revision": "3f076fdb1ab68d5b2880cb87a0886f315b8146f8",
+      "cls_abs_mean": 0.244371235370636,
+      "max_abs_mps_minus_cpu": [
+        7.987022399902344e-06,
+        7.987022399902344e-06,
+        7.987022399902344e-06
+      ]
+    },
+    "mdeberta-v3-base": {
+      "revision": "a0484667b22365f84929a935b5e50a51f71f159d",
+      "cls_abs_mean": 0.2452266812324524,
+      "max_abs_mps_minus_cpu": [
+        4.017353057861328e-05,
+        4.017353057861328e-05,
+        4.017353057861328e-05
+      ]
+    }
+  },
+  "torch": "2.14.0",
+  "platform": "macOS-26.2-arm64-arm-64bit"
+}

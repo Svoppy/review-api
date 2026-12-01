@@ -1,0 +1,67 @@
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7765.86it/s]
+scored models/multiseed/article30k-m2pro/multitask/seed-11
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7662.90it/s]
+scored models/multiseed/article30k-m2pro/multitask/seed-21
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7836.14it/s]
+scored models/multiseed/article30k-m2pro/multitask/seed-42
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7856.65it/s]
+scored models/multiseed/article30k-m2pro/multitask/seed-84
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 8083.86it/s]
+scored models/multiseed/article30k-m2pro/multitask/seed-126
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 7988.24it/s]
+scored models/multiseed/article30k-m2pro/single-task-sentiment/seed-11
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 7823.67it/s]
+scored models/multiseed/article30k-m2pro/single-task-sentiment/seed-21
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 8118.24it/s]
+scored models/multiseed/article30k-m2pro/single-task-sentiment/seed-42
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 8188.42it/s]
+scored models/multiseed/article30k-m2pro/single-task-sentiment/seed-84
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 7910.59it/s]
+scored models/multiseed/article30k-m2pro/single-task-sentiment/seed-126
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 7872.69it/s]
+scored models/multiseed/article30k-m2pro/single-task-authenticity/seed-11
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 7957.55it/s]
+scored models/multiseed/article30k-m2pro/single-task-authenticity/seed-21
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 8317.52it/s]
+scored models/multiseed/article30k-m2pro/single-task-authenticity/seed-42
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 7826.50it/s]
+scored models/multiseed/article30k-m2pro/single-task-authenticity/seed-84
+Loading weights:   0%|          | 0/201 [00:00<?, ?it/s]Loading weights: 100%|██████████| 201/201 [00:00<00:00, 8141.29it/s]
+scored models/multiseed/article30k-m2pro/single-task-authenticity/seed-126
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 8128.81it/s]
+scored models/multiseed/repair-paired-v1/multitask/seed-11
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7268.08it/s]
+scored models/multiseed/repair-paired-v1/multitask/seed-21
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7430.68it/s]
+scored models/multiseed/repair-paired-v1/multitask/seed-42
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7958.38it/s]
+scored models/multiseed/repair-paired-v2/multitask/seed-11
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7884.03it/s]
+scored models/multiseed/repair-paired-v2/multitask/seed-21
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7656.79it/s]
+scored models/multiseed/repair-paired-v2/multitask/seed-42
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 8177.79it/s]
+scored models/multiseed/matched-fresh/multitask/seed-11
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7963.84it/s]
+scored models/multiseed/matched-fresh/multitask/seed-21
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7815.23it/s]
+scored models/multiseed/matched-fresh/multitask/seed-42
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7273.40it/s]
+scored models/multiseed/matched-fresh/single-task-sentiment/seed-11
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7337.47it/s]
+scored models/multiseed/matched-fresh/single-task-sentiment/seed-21
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 6717.53it/s]
+scored models/multiseed/matched-fresh/single-task-sentiment/seed-42
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7893.35it/s]
+scored models/multiseed/matched-fresh/single-task-authenticity/seed-11
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7796.32it/s]
+scored models/multiseed/matched-fresh/single-task-authenticity/seed-21
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7650.54it/s]
+scored models/multiseed/matched-fresh/single-task-authenticity/seed-42
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 8207.87it/s]
+scored models/multiseed/mbert-v1/multitask/seed-11
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 8515.96it/s]
+scored models/multiseed/mbert-v1/multitask/seed-21
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 7872.36it/s]
+scored models/multiseed/mbert-v1/multitask/seed-42
+wrote /Users/diaskazikhanov/Desktop/aitu/nirm/reports/fresh-test/results.json

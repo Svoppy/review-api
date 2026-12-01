@@ -1,0 +1,73 @@
+model_name: google-bert/bert-base-multilingual-cased
+model_revision: 3f076fdb1ab68d5b2880cb87a0886f315b8146f8
+max_length: 192
+dropout: 0.1
+pooling: cls
+head_type: mlp
+experiment:
+  name: article30k_encoder_mbert_v1
+  require_accelerator: true
+  primary_metric: macro_f1
+  train_seeds: [11, 21, 42]
+sentiment_labels:
+  - negative
+  - neutral
+  - positive
+authenticity_labels:
+  - authentic
+  - fake
+loss_weights:
+  sentiment: 0.5
+  authenticity: 0.5
+train:
+  batch_size: 2
+  gradient_accumulation_steps: 4
+  gradient_checkpointing: true
+  learning_rate: 2.0e-5
+  weight_decay: 0.01
+  epochs: 2
+  warmup_ratio: 0.1
+  scheduler_type: linear
+  max_grad_norm: 1.0
+  class_weight_mode: balanced
+  train_sampler: shuffle
+  early_stopping_patience: null
+  checkpoint_selection_policy: last
+  random_state: 42
+  device: mps
+analysis:
+  robustness_slice_fields:
+    - source
+    - domain
+    - language
+  robustness_min_support: 25
+single_task:
+  model_architecture: shared_encoder
+  pooling: cls
+  head_type: mlp
+  loss_weight: 0.5
+  train:
+    batch_size: 2
+    gradient_accumulation_steps: 4
+    gradient_checkpointing: true
+    learning_rate: 2.0e-5
+    weight_decay: 0.01
+    epochs: 2
+    warmup_ratio: 0.1
+    scheduler_type: linear
+    max_grad_norm: 1.0
+    class_weight_mode: balanced
+    early_stopping_patience: null
+    checkpoint_selection_policy: last
+    random_state: 42
+    device: mps
+  tasks:
+    sentiment:
+      labels:
+        - negative
+        - neutral
+        - positive
+    authenticity:
+      labels:
+        - authentic
+        - fake

@@ -1,0 +1,2610 @@
+{
+  "kind": "fresh_test_evaluation",
+  "manifest_sha256": "3993d791562142aba7ca9bbb10352cb45e255794c10a8c1720d5597148e90ee6",
+  "code_sha256": "eacb581c37b772a5d9856529cf0ab1a829c72c4df2e9cba2d12800d8357d20a0",
+  "missing_checkpoints": [],
+  "extra_prediction_files_sha256": {
+    "char_tfidf_v1": "8abcbca253639b46277f6de886c8fa408e7e038ae7c1470077da351579a5e8c5",
+    "char_tfidf_v2": "4a5bdb097185076fdeab19db3e388483e31ddcb57f74c0a9065a7ceae5709a43",
+    "detector_binoculars": "46df39dbf37916c353008be61e47b8579ccf3d2cd514ddab55ffc52041c2a635",
+    "detector_fast_detectgpt": "8bb0926e42eb1d0fae47e499195092bba1fc9de6f5ab6afef6439df2c2c376d6",
+    "llm_qwen7b_zeroshot": "929b57c1f5830b838cc05b9166b007c036181836154bc532ddfd37e5f6eb21cf",
+    "probe_bge": "8634b9e4fc663cfe5c8e6e056db05e50c52c6f77cf890aa483a9ac3dfca2b9a7",
+    "probe_e5": "e27a9e85409cfe1b9d08432d214cc7b51ada820805269a8fcbad00deb0052d52"
+  },
+  "seeds_per_system": {
+    "tfidf_v1": {
+      "sentiment": 1,
+      "authenticity": 1
+    },
+    "tfidf_v2": {
+      "sentiment": 1,
+      "authenticity": 1
+    },
+    "hist_mt": {
+      "sentiment": 5,
+      "authenticity": 5
+    },
+    "hist_st": {
+      "sentiment": 5,
+      "authenticity": 5
+    },
+    "repair_v1": {
+      "sentiment": 3,
+      "authenticity": 3
+    },
+    "repair_v2": {
+      "sentiment": 3,
+      "authenticity": 3
+    },
+    "matched_mt": {
+      "sentiment": 3,
+      "authenticity": 3
+    },
+    "matched_st": {
+      "sentiment": 3,
+      "authenticity": 3
+    },
+    "mbert_v1": {
+      "sentiment": 3,
+      "authenticity": 3
+    },
+    "mdeberta_v1": {
+      "sentiment": 3,
+      "authenticity": 3
+    },
+    "char_tfidf_v1": {
+      "sentiment": 1,
+      "authenticity": 1
+    },
+    "char_tfidf_v2": {
+      "sentiment": 1,
+      "authenticity": 1
+    },
+    "detector_binoculars": {
+      "authenticity": 1
+    },
+    "detector_fast_detectgpt": {
+      "authenticity": 1
+    },
+    "llm_qwen7b_zeroshot": {
+      "sentiment": 1
+    },
+    "probe_bge": {
+      "sentiment": 1,
+      "authenticity": 1
+    },
+    "probe_e5": {
+      "sentiment": 1,
+      "authenticity": 1
+    }
+  },
+  "scores": {
+    "tfidf_v1": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.5985434593346208,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.5985434593346208
+        ],
+        "accuracy_mean": 0.6540600667408232,
+        "recall_mean": {
+          "negative": 0.3011049723756906,
+          "neutral": 0.8029197080291971,
+          "positive": 0.9225
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6566814866146612,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6566814866146612
+        ],
+        "accuracy_mean": 0.704772475027747,
+        "recall_mean": {
+          "negative": 0.6234567901234568,
+          "neutral": 0.4858757062146893,
+          "positive": 0.8675
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.5856779789384313,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.5856779789384313
+        ],
+        "accuracy_mean": 0.6477777777777778,
+        "recall_mean": {
+          "negative": 0.8733333333333333,
+          "neutral": 0.15333333333333332,
+          "positive": 0.9166666666666666
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.6227186629617528,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6227186629617528
+        ],
+        "accuracy_mean": 0.6688888888888889,
+        "recall_mean": {
+          "negative": 0.5811359026369168,
+          "neutral": 0.3941368078175896,
+          "positive": 0.9009090909090909
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.5783084577114428,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.5783084577114428
+        ],
+        "accuracy_mean": 0.6012269938650306,
+        "recall_mean": {
+          "negative": 1.0,
+          "positive": 0.5112781954887218
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.7476780185758514,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.7476780185758514
+        ],
+        "accuracy_mean": 0.754601226993865,
+        "recall_mean": {
+          "authentic": 0.9615384615384616,
+          "fake": 0.5647058823529412
+        }
+      }
+    },
+    "tfidf_v2": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.5822338132272672,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.5822338132272672
+        ],
+        "accuracy_mean": 0.6407119021134594,
+        "recall_mean": {
+          "negative": 0.27624309392265195,
+          "neutral": 0.7883211678832117,
+          "positive": 0.92
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.645360908353609,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.645360908353609
+        ],
+        "accuracy_mean": 0.6992230854605993,
+        "recall_mean": {
+          "negative": 0.6450617283950617,
+          "neutral": 0.4293785310734463,
+          "positive": 0.8625
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.6680773236616743,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6680773236616743
+        ],
+        "accuracy_mean": 0.6611111111111111,
+        "recall_mean": {
+          "negative": 0.5333333333333333,
+          "neutral": 0.76,
+          "positive": 0.69
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.6464677433683601,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6464677433683601
+        ],
+        "accuracy_mean": 0.667037037037037,
+        "recall_mean": {
+          "negative": 0.47565922920892495,
+          "neutral": 0.6710097719869706,
+          "positive": 0.8363636363636363
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.5730952380952381,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.5730952380952381
+        ],
+        "accuracy_mean": 0.5950920245398773,
+        "recall_mean": {
+          "negative": 1.0,
+          "positive": 0.5037593984962406
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.7476780185758514,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.7476780185758514
+        ],
+        "accuracy_mean": 0.754601226993865,
+        "recall_mean": {
+          "authentic": 0.9615384615384616,
+          "fake": 0.5647058823529412
+        }
+      }
+    },
+    "hist_mt": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6256655749492037,
+        "macro_f1_sd": 0.02610817234454051,
+        "macro_f1_by_seed": [
+          0.6418676215802955,
+          0.60009555978731,
+          0.594595849665495,
+          0.642190961923673,
+          0.6495778817892449
+        ],
+        "accuracy_mean": 0.6865406006674082,
+        "recall_mean": {
+          "negative": 0.38784530386740335,
+          "neutral": 0.6875912408759124,
+          "positive": 0.9564999999999999
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6461733836681756,
+        "macro_f1_sd": 0.016438848891780978,
+        "macro_f1_by_seed": [
+          0.6342579736520942,
+          0.6284275448840656,
+          0.643706775304331,
+          0.6693740994036453,
+          0.6551005250967415
+        ],
+        "accuracy_mean": 0.7296337402885683,
+        "recall_mean": {
+          "negative": 0.7024691358024692,
+          "neutral": 0.3016949152542373,
+          "positive": 0.9410000000000001
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.5535644456008091,
+        "macro_f1_sd": 0.017384435557864654,
+        "macro_f1_by_seed": [
+          0.561200555189799,
+          0.5526235343783167,
+          0.5431061506682615,
+          0.5781750780525776,
+          0.5327169097150904
+        ],
+        "accuracy_mean": 0.6475555555555556,
+        "recall_mean": {
+          "negative": 0.9286666666666668,
+          "neutral": 0.07066666666666667,
+          "positive": 0.9433333333333334
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.6171802999307043,
+        "macro_f1_sd": 0.012886614741437107,
+        "macro_f1_by_seed": [
+          0.6187810971726021,
+          0.6062071811676822,
+          0.6064966502325974,
+          0.637839045370517,
+          0.616577525710123
+        ],
+        "accuracy_mean": 0.6879259259259258,
+        "recall_mean": {
+          "negative": 0.6557809330628803,
+          "neutral": 0.27491856677524434,
+          "positive": 0.9472727272727273
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.8641507519947286,
+        "macro_f1_sd": 0.018973789379668298,
+        "macro_f1_by_seed": [
+          0.8403157955396762,
+          0.880505272655501,
+          0.8469483568075118,
+          0.8750957854406131,
+          0.8778885495303406
+        ],
+        "accuracy_mean": 0.9104294478527608,
+        "recall_mean": {
+          "negative": 0.8866666666666667,
+          "positive": 0.9157894736842105
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.9444995865902687,
+        "macro_f1_sd": 0.01959160238461858,
+        "macro_f1_by_seed": [
+          0.9382575757575757,
+          0.9569515185813997,
+          0.9135606060606061,
+          0.9631221719457014,
+          0.9506060606060607
+        ],
+        "accuracy_mean": 0.9447852760736197,
+        "recall_mean": {
+          "authentic": 0.917948717948718,
+          "fake": 0.9694117647058824
+        }
+      }
+    },
+    "hist_st": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6303311367491014,
+        "macro_f1_sd": 0.05735989938633077,
+        "macro_f1_by_seed": [
+          0.5600865979265838,
+          0.6653055973448603,
+          0.6723556916537907,
+          0.5758938875917182,
+          0.6780139092285538
+        ],
+        "accuracy_mean": 0.6938820912124583,
+        "recall_mean": {
+          "negative": 0.3939226519337017,
+          "neutral": 0.6905109489051096,
+          "positive": 0.9665000000000001
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6423427332949619,
+        "macro_f1_sd": 0.026232267957825597,
+        "macro_f1_by_seed": [
+          0.599911936781607,
+          0.6699632177732924,
+          0.6555341480255322,
+          0.6457922611537793,
+          0.640512102740599
+        ],
+        "accuracy_mean": 0.7269700332963374,
+        "recall_mean": {
+          "negative": 0.6864197530864198,
+          "neutral": 0.29943502824858753,
+          "positive": 0.9490000000000001
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.5807728964763509,
+        "macro_f1_sd": 0.01688011544466585,
+        "macro_f1_by_seed": [
+          0.600506385395307,
+          0.5751588938899086,
+          0.5616910292051535,
+          0.5963383391004767,
+          0.5701698347909087
+        ],
+        "accuracy_mean": 0.6582222222222222,
+        "recall_mean": {
+          "negative": 0.8940000000000001,
+          "neutral": 0.12133333333333333,
+          "positive": 0.9593333333333334
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.6249618710005067,
+        "macro_f1_sd": 0.01773717843889584,
+        "macro_f1_by_seed": [
+          0.5978205218706464,
+          0.6417344065852323,
+          0.6355918176206327,
+          0.6168491571023407,
+          0.6328134518236815
+        ],
+        "accuracy_mean": 0.693037037037037,
+        "recall_mean": {
+          "negative": 0.6421906693711967,
+          "neutral": 0.2996742671009772,
+          "positive": 0.958181818181818
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.8848343764441824,
+        "macro_f1_sd": 0.021791660359419835,
+        "macro_f1_by_seed": [
+          0.9092483761212495,
+          0.9027910305343512,
+          0.8860139860139861,
+          0.8591021725350083,
+          0.867016317016317
+        ],
+        "accuracy_mean": 0.9263803680981596,
+        "recall_mean": {
+          "negative": 0.8800000000000001,
+          "positive": 0.9368421052631579
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.9371202924024271,
+        "macro_f1_sd": 0.01099054692517488,
+        "macro_f1_by_seed": [
+          0.9382575757575757,
+          0.9261552401087285,
+          0.9507701600724856,
+          0.926043557168784,
+          0.9443749289045615
+        ],
+        "accuracy_mean": 0.9374233128834355,
+        "recall_mean": {
+          "authentic": 0.9076923076923077,
+          "fake": 0.9647058823529411
+        }
+      }
+    },
+    "repair_v1": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6413769916597339,
+        "macro_f1_sd": 0.005328213943152403,
+        "macro_f1_by_seed": [
+          0.6475195312447738,
+          0.6386086565279366,
+          0.6380027872064913
+        ],
+        "accuracy_mean": 0.7011494252873564,
+        "recall_mean": {
+          "negative": 0.4069981583793738,
+          "neutral": 0.6958637469586376,
+          "positive": 0.9691666666666667
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6529377819994864,
+        "macro_f1_sd": 0.0019838770329108886,
+        "macro_f1_by_seed": [
+          0.6538581759557712,
+          0.6542942920163316,
+          0.6506608780263563
+        ],
+        "accuracy_mean": 0.7480577136514984,
+        "recall_mean": {
+          "negative": 0.772633744855967,
+          "neutral": 0.2542372881355932,
+          "positive": 0.9466666666666667
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.5833903644730555,
+        "macro_f1_sd": 0.0078982648225915,
+        "macro_f1_by_seed": [
+          0.582480754845836,
+          0.5917040524740106,
+          0.57598628609932
+        ],
+        "accuracy_mean": 0.6644444444444444,
+        "recall_mean": {
+          "negative": 0.9322222222222222,
+          "neutral": 0.11333333333333333,
+          "positive": 0.9477777777777777
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.6339229412091962,
+        "macro_f1_sd": 0.002877425911364658,
+        "macro_f1_by_seed": [
+          0.6364341101005014,
+          0.6345515284581879,
+          0.6307831850688994
+        ],
+        "accuracy_mean": 0.7045679012345678,
+        "recall_mean": {
+          "negative": 0.6869506423258959,
+          "neutral": 0.28393051031487515,
+          "positive": 0.9551515151515151
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.8825032708511117,
+        "macro_f1_sd": 0.02880808353901835,
+        "macro_f1_by_seed": [
+          0.8621214684486551,
+          0.915461303521005,
+          0.8699270405836753
+        ],
+        "accuracy_mean": 0.9222903885480572,
+        "recall_mean": {
+          "negative": 0.9222222222222222,
+          "positive": 0.9223057644110275
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.9340451662080875,
+        "macro_f1_sd": 0.007182743752536661,
+        "macro_f1_by_seed": [
+          0.9381263285757668,
+          0.9382575757575757,
+          0.9257515942909201
+        ],
+        "accuracy_mean": 0.9345603271983641,
+        "recall_mean": {
+          "authentic": 0.8846153846153846,
+          "fake": 0.9803921568627452
+        }
+      }
+    },
+    "repair_v2": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6159926076406442,
+        "macro_f1_sd": 0.008374803757197553,
+        "macro_f1_by_seed": [
+          0.6188856636590426,
+          0.6225373253495652,
+          0.6065548339133245
+        ],
+        "accuracy_mean": 0.6774193548387096,
+        "recall_mean": {
+          "negative": 0.3213627992633517,
+          "neutral": 0.7712895377128953,
+          "positive": 0.9674999999999999
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6768100993835681,
+        "macro_f1_sd": 0.006484600622553166,
+        "macro_f1_by_seed": [
+          0.6796858236430302,
+          0.6813595323627881,
+          0.6693849421448855
+        ],
+        "accuracy_mean": 0.7473177950425454,
+        "recall_mean": {
+          "negative": 0.7181069958847736,
+          "neutral": 0.3747645951035781,
+          "positive": 0.9358333333333334
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.7376564237663398,
+        "macro_f1_sd": 0.0010106983147481353,
+        "macro_f1_by_seed": [
+          0.7377501374758308,
+          0.7366021323534593,
+          0.7386170014697294
+        ],
+        "accuracy_mean": 0.7385185185185185,
+        "recall_mean": {
+          "negative": 0.6866666666666666,
+          "neutral": 0.6377777777777778,
+          "positive": 0.8911111111111111
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.6888998063014219,
+        "macro_f1_sd": 0.0037832888892000783,
+        "macro_f1_by_seed": [
+          0.6899150217964051,
+          0.6920719102197005,
+          0.6847124868881603
+        ],
+        "accuracy_mean": 0.721111111111111,
+        "recall_mean": {
+          "negative": 0.5628803245436105,
+          "neutral": 0.5917480998914224,
+          "positive": 0.9351515151515152
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.8859070345505246,
+        "macro_f1_sd": 0.02259726014240391,
+        "macro_f1_by_seed": [
+          0.9070907432740538,
+          0.8621214684486551,
+          0.8885088919288646
+        ],
+        "accuracy_mean": 0.9243353783231084,
+        "recall_mean": {
+          "negative": 0.9333333333333332,
+          "positive": 0.9223057644110275
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.938219649572738,
+        "macro_f1_sd": 0.01066125653749699,
+        "macro_f1_by_seed": [
+          0.9443749289045615,
+          0.9259090909090909,
+          0.9443749289045615
+        ],
+        "accuracy_mean": 0.9386503067484662,
+        "recall_mean": {
+          "authentic": 0.8931623931623931,
+          "fake": 0.9803921568627452
+        }
+      }
+    },
+    "matched_mt": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.5396730786159768,
+        "macro_f1_sd": 0.005353143016604397,
+        "macro_f1_by_seed": [
+          0.5341137749694291,
+          0.5447929755931462,
+          0.5401124852853552
+        ],
+        "accuracy_mean": 0.7500926955876901,
+        "recall_mean": {
+          "negative": 0.8268876611418049,
+          "neutral": 0.0,
+          "positive": 0.9375
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.5360339577857137,
+        "macro_f1_sd": 0.0038201998728451445,
+        "macro_f1_by_seed": [
+          0.5317612532802406,
+          0.5391200069507166,
+          0.5372206131261841
+        ],
+        "accuracy_mean": 0.7266000739918609,
+        "recall_mean": {
+          "negative": 0.9084362139917695,
+          "neutral": 0.0,
+          "positive": 0.9008333333333333
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.5021146820478611,
+        "macro_f1_sd": 0.004789055026488608,
+        "macro_f1_by_seed": [
+          0.49855744396709206,
+          0.5002266144402924,
+          0.5075599877361993
+        ],
+        "accuracy_mean": 0.6222222222222222,
+        "recall_mean": {
+          "negative": 0.9555555555555556,
+          "neutral": 0.0,
+          "positive": 0.9111111111111111
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.5265340687934164,
+        "macro_f1_sd": 0.00390754075850031,
+        "macro_f1_by_seed": [
+          0.5220230219727252,
+          0.5287076335831634,
+          0.5288715508243604
+        ],
+        "accuracy_mean": 0.6996296296296296,
+        "recall_mean": {
+          "negative": 0.8928329952670723,
+          "neutral": 0.0,
+          "positive": 0.916969696969697
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.8712762905033897,
+        "macro_f1_sd": 0.01276321870541627,
+        "macro_f1_by_seed": [
+          0.8639074427480916,
+          0.8860139860139861,
+          0.8639074427480916
+        ],
+        "accuracy_mean": 0.9182004089979551,
+        "recall_mean": {
+          "negative": 0.8555555555555556,
+          "positive": 0.9323308270676692
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.9422862392525314,
+        "macro_f1_sd": 0.014319518816515454,
+        "macro_f1_by_seed": [
+          0.9506060606060607,
+          0.9505010628606134,
+          0.9257515942909201
+        ],
+        "accuracy_mean": 0.9427402862985685,
+        "recall_mean": {
+          "authentic": 0.8931623931623932,
+          "fake": 0.9882352941176471
+        }
+      }
+    },
+    "matched_st": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.5440788143008862,
+        "macro_f1_sd": 0.007152303699457084,
+        "macro_f1_by_seed": [
+          0.5458764057433102,
+          0.5501608456770791,
+          0.5361991914822696
+        ],
+        "accuracy_mean": 0.7545420837968112,
+        "recall_mean": {
+          "negative": 0.8646408839779006,
+          "neutral": 0.0,
+          "positive": 0.9133333333333334
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.5399476962387126,
+        "macro_f1_sd": 0.0030814330120772413,
+        "macro_f1_by_seed": [
+          0.5399228869135982,
+          0.536878742794694,
+          0.5430414590078455
+        ],
+        "accuracy_mean": 0.731039585645579,
+        "recall_mean": {
+          "negative": 0.9269547325102881,
+          "neutral": 0.0,
+          "positive": 0.8958333333333334
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.5044778943455979,
+        "macro_f1_sd": 0.0025070783414369293,
+        "macro_f1_by_seed": [
+          0.5067363839464633,
+          0.5049170437405731,
+          0.5017802553497572
+        ],
+        "accuracy_mean": 0.6237037037037036,
+        "recall_mean": {
+          "negative": 0.9688888888888889,
+          "neutral": 0.0,
+          "positive": 0.9022222222222221
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.5301043908370234,
+        "macro_f1_sd": 0.002124949776386511,
+        "macro_f1_by_seed": [
+          0.5313241831814576,
+          0.5313382656726894,
+          0.5276507236569233
+        ],
+        "accuracy_mean": 0.7030864197530864,
+        "recall_mean": {
+          "negative": 0.9168356997971602,
+          "neutral": 0.0,
+          "positive": 0.9039393939393939
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.8677295590125116,
+        "macro_f1_sd": 0.02752587941659568,
+        "macro_f1_by_seed": [
+          0.8366637194223401,
+          0.8890813485926384,
+          0.8774436090225564
+        ],
+        "accuracy_mean": 0.9182004089979551,
+        "recall_mean": {
+          "negative": 0.8111111111111112,
+          "positive": 0.9423558897243107
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.9277933228935907,
+        "macro_f1_sd": 0.00739209937682101,
+        "macro_f1_by_seed": [
+          0.9192608115831586,
+          0.9318587770303652,
+          0.9322603800672484
+        ],
+        "accuracy_mean": 0.9284253578732106,
+        "recall_mean": {
+          "authentic": 0.8760683760683761,
+          "fake": 0.9764705882352942
+        }
+      }
+    },
+    "mbert_v1": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6032144945582743,
+        "macro_f1_sd": 0.006338941372668388,
+        "macro_f1_by_seed": [
+          0.600024246313636,
+          0.6105147843074016,
+          0.5991044530537851
+        ],
+        "accuracy_mean": 0.675194660734149,
+        "recall_mean": {
+          "negative": 0.427255985267035,
+          "neutral": 0.5060827250608272,
+          "positive": 0.9575
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6167135840879644,
+        "macro_f1_sd": 0.008233563542276816,
+        "macro_f1_by_seed": [
+          0.6086910142682508,
+          0.6251430528691166,
+          0.6163066851265258
+        ],
+        "accuracy_mean": 0.7203107658157603,
+        "recall_mean": {
+          "negative": 0.7438271604938271,
+          "neutral": 0.2033898305084746,
+          "positive": 0.93
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.5725719422844481,
+        "macro_f1_sd": 0.013248209389757199,
+        "macro_f1_by_seed": [
+          0.5849690531336605,
+          0.5586113778428988,
+          0.5741353958767849
+        ],
+        "accuracy_mean": 0.6533333333333333,
+        "recall_mean": {
+          "negative": 0.9233333333333333,
+          "neutral": 0.10666666666666667,
+          "positive": 0.93
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.602547517425356,
+        "macro_f1_sd": 0.0013514199896520844,
+        "macro_f1_by_seed": [
+          0.6033321790704501,
+          0.6033233328117528,
+          0.6009870403938651
+        ],
+        "accuracy_mean": 0.682962962962963,
+        "recall_mean": {
+          "negative": 0.6822177146720758,
+          "neutral": 0.22366992399565688,
+          "positive": 0.94
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.8990473315650095,
+        "macro_f1_sd": 0.013931597746259248,
+        "macro_f1_by_seed": [
+          0.9070907432740538,
+          0.8829605081469207,
+          0.9070907432740538
+        ],
+        "accuracy_mean": 0.9325153374233128,
+        "recall_mean": {
+          "negative": 0.9666666666666667,
+          "positive": 0.9248120300751879
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.938191209215292,
+        "macro_f1_sd": 0.012472181811366601,
+        "macro_f1_by_seed": [
+          0.9506957047791893,
+          0.9257515942909201,
+          0.9381263285757668
+        ],
+        "accuracy_mean": 0.9386503067484662,
+        "recall_mean": {
+          "authentic": 0.8931623931623932,
+          "fake": 0.9803921568627452
+        }
+      }
+    },
+    "mdeberta_v1": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6701691784970863,
+        "macro_f1_sd": 0.008959308053319962,
+        "macro_f1_by_seed": [
+          0.6604109444419749,
+          0.6780235017172499,
+          0.6720730893320339
+        ],
+        "accuracy_mean": 0.7271041898405636,
+        "recall_mean": {
+          "negative": 0.46500920810313073,
+          "neutral": 0.7031630170316303,
+          "positive": 0.9725
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6706705960016638,
+        "macro_f1_sd": 0.01687293972338967,
+        "macro_f1_by_seed": [
+          0.6514589137167494,
+          0.6774693848206378,
+          0.683083489467604
+        ],
+        "accuracy_mean": 0.7598964113947466,
+        "recall_mean": {
+          "negative": 0.7890946502057613,
+          "neutral": 0.2824858757062147,
+          "positive": 0.9475000000000001
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.6002124665723104,
+        "macro_f1_sd": 0.01909825514366649,
+        "macro_f1_by_seed": [
+          0.6098293449080426,
+          0.5782174021441038,
+          0.612590652664785
+        ],
+        "accuracy_mean": 0.674074074074074,
+        "recall_mean": {
+          "negative": 0.9266666666666667,
+          "neutral": 0.13777777777777778,
+          "positive": 0.9577777777777777
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.65220531467701,
+        "macro_f1_sd": 0.005924749175492028,
+        "macro_f1_by_seed": [
+          0.6487099512651803,
+          0.6488599149230496,
+          0.6590460778428001
+        ],
+        "accuracy_mean": 0.7203703703703704,
+        "recall_mean": {
+          "negative": 0.7119675456389452,
+          "neutral": 0.3056460369163952,
+          "positive": 0.9593939393939394
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.8925360405465339,
+        "macro_f1_sd": 0.011248501741558479,
+        "macro_f1_by_seed": [
+          0.9027910305343512,
+          0.8943118184497495,
+          0.880505272655501
+        ],
+        "accuracy_mean": 0.9304703476482618,
+        "recall_mean": {
+          "negative": 0.9111111111111111,
+          "positive": 0.9348370927318296
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.9237625485271135,
+        "macro_f1_sd": 0.003717920466184689,
+        "macro_f1_by_seed": [
+          0.9194694637631589,
+          0.9259090909090909,
+          0.9259090909090909
+        ],
+        "accuracy_mean": 0.9243353783231084,
+        "recall_mean": {
+          "authentic": 0.8760683760683761,
+          "fake": 0.9686274509803922
+        }
+      }
+    },
+    "char_tfidf_v1": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.5817632058287796,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.5817632058287796
+        ],
+        "accuracy_mean": 0.6318131256952169,
+        "recall_mean": {
+          "negative": 0.2983425414364641,
+          "neutral": 0.7956204379562044,
+          "positive": 0.8775
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6437606530961054,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6437606530961054
+        ],
+        "accuracy_mean": 0.6881243063263041,
+        "recall_mean": {
+          "negative": 0.6111111111111112,
+          "neutral": 0.4915254237288136,
+          "positive": 0.8375
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.6004172030013585,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6004172030013585
+        ],
+        "accuracy_mean": 0.65,
+        "recall_mean": {
+          "negative": 0.88,
+          "neutral": 0.19333333333333333,
+          "positive": 0.8766666666666667
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.6165790365863948,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6165790365863948
+        ],
+        "accuracy_mean": 0.6566666666666666,
+        "recall_mean": {
+          "negative": 0.5780933062880325,
+          "neutral": 0.41368078175895767,
+          "positive": 0.8627272727272727
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.6463618157543392,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6463618157543392
+        ],
+        "accuracy_mean": 0.6809815950920245,
+        "recall_mean": {
+          "negative": 1.0,
+          "positive": 0.6090225563909775
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.8834355828220859,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.8834355828220859
+        ],
+        "accuracy_mean": 0.8834355828220859,
+        "recall_mean": {
+          "authentic": 0.9230769230769231,
+          "fake": 0.8470588235294118
+        }
+      }
+    },
+    "char_tfidf_v2": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.5728573972766347,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.5728573972766347
+        ],
+        "accuracy_mean": 0.628476084538376,
+        "recall_mean": {
+          "negative": 0.27624309392265195,
+          "neutral": 0.7664233576642335,
+          "positive": 0.9
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6232814586343948,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6232814586343948
+        ],
+        "accuracy_mean": 0.6736958934517203,
+        "recall_mean": {
+          "negative": 0.6111111111111112,
+          "neutral": 0.4293785310734463,
+          "positive": 0.8325
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.6798775042141368,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6798775042141368
+        ],
+        "accuracy_mean": 0.6722222222222223,
+        "recall_mean": {
+          "negative": 0.5533333333333333,
+          "neutral": 0.7966666666666666,
+          "positive": 0.6666666666666666
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.6401921513677591,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6401921513677591
+        ],
+        "accuracy_mean": 0.6581481481481481,
+        "recall_mean": {
+          "negative": 0.47058823529411764,
+          "neutral": 0.6840390879478827,
+          "positive": 0.8118181818181818
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.6410735801238108,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6410735801238108
+        ],
+        "accuracy_mean": 0.6748466257668712,
+        "recall_mean": {
+          "negative": 1.0,
+          "positive": 0.6015037593984962
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.8834355828220859,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.8834355828220859
+        ],
+        "accuracy_mean": 0.8834355828220859,
+        "recall_mean": {
+          "authentic": 0.9230769230769231,
+          "fake": 0.8470588235294118
+        }
+      }
+    },
+    "detector_binoculars": {
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.5626578282828283,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.5626578282828283
+        ],
+        "accuracy_mean": 0.5828220858895705,
+        "recall_mean": {
+          "authentic": 0.8333333333333334,
+          "fake": 0.35294117647058826
+        }
+      }
+    },
+    "detector_fast_detectgpt": {
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.547641073080481,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.547641073080481
+        ],
+        "accuracy_mean": 0.558282208588957,
+        "recall_mean": {
+          "authentic": 0.7435897435897436,
+          "fake": 0.38823529411764707
+        }
+      }
+    },
+    "llm_qwen7b_zeroshot": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6004427622652289,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6004427622652289
+        ],
+        "accuracy_mean": 0.7664071190211346,
+        "recall_mean": {
+          "negative": 0.9696132596685083,
+          "neutral": 0.072992700729927,
+          "positive": 0.82
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.5713876913964333,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.5713876913964333
+        ],
+        "accuracy_mean": 0.7125416204217536,
+        "recall_mean": {
+          "negative": 0.9876543209876543,
+          "neutral": 0.06779661016949153,
+          "positive": 0.775
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.5524086487161575,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.5524086487161575
+        ],
+        "accuracy_mean": 0.6144444444444445,
+        "recall_mean": {
+          "negative": 0.9833333333333333,
+          "neutral": 0.09333333333333334,
+          "positive": 0.7666666666666667
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.5776307019106505,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.5776307019106505
+        ],
+        "accuracy_mean": 0.6977777777777778,
+        "recall_mean": {
+          "negative": 0.9797160243407708,
+          "neutral": 0.08143322475570032,
+          "positive": 0.7890909090909091
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.8465889006716154,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.8465889006716154
+        ],
+        "accuracy_mean": 0.852760736196319,
+        "recall_mean": {
+          "negative": 0.9,
+          "positive": 0.8421052631578947
+        }
+      }
+    },
+    "probe_bge": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.576784970910261,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.576784970910261
+        ],
+        "accuracy_mean": 0.628476084538376,
+        "recall_mean": {
+          "negative": 0.2265193370165746,
+          "neutral": 0.9343065693430657,
+          "positive": 0.8875
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6848428260192966,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6848428260192966
+        ],
+        "accuracy_mean": 0.7158712541620422,
+        "recall_mean": {
+          "negative": 0.5771604938271605,
+          "neutral": 0.6779661016949152,
+          "positive": 0.845
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.6603578175734861,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6603578175734861
+        ],
+        "accuracy_mean": 0.6933333333333334,
+        "recall_mean": {
+          "negative": 0.8766666666666667,
+          "neutral": 0.2866666666666667,
+          "positive": 0.9166666666666666
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.650627607560684,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.650627607560684
+        ],
+        "accuracy_mean": 0.6792592592592592,
+        "recall_mean": {
+          "negative": 0.539553752535497,
+          "neutral": 0.5439739413680782,
+          "positive": 0.88
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.8776276276276276,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.8776276276276276
+        ],
+        "accuracy_mean": 0.9141104294478528,
+        "recall_mean": {
+          "negative": 1.0,
+          "positive": 0.8947368421052632
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.9140813253012048,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.9140813253012048
+        ],
+        "accuracy_mean": 0.9141104294478528,
+        "recall_mean": {
+          "authentic": 0.9358974358974359,
+          "fake": 0.8941176470588236
+        }
+      }
+    },
+    "probe_e5": {
+      "sentiment_perekrestok": {
+        "n": 899,
+        "support": {
+          "negative": 362,
+          "neutral": 137,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.5618737896023539,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.5618737896023539
+        ],
+        "accuracy_mean": 0.610678531701891,
+        "recall_mean": {
+          "negative": 0.2430939226519337,
+          "neutral": 0.8467153284671532,
+          "positive": 0.8625
+        }
+      },
+      "sentiment_wildberries": {
+        "n": 901,
+        "support": {
+          "negative": 324,
+          "neutral": 177,
+          "positive": 400
+        },
+        "macro_f1_mean": 0.6739554648768796,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6739554648768796
+        ],
+        "accuracy_mean": 0.7069922308546059,
+        "recall_mean": {
+          "negative": 0.5709876543209876,
+          "neutral": 0.6440677966101694,
+          "positive": 0.845
+        }
+      },
+      "sentiment_rureviews": {
+        "n": 900,
+        "support": {
+          "negative": 300,
+          "neutral": 300,
+          "positive": 300
+        },
+        "macro_f1_mean": 0.6490804345565718,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6490804345565718
+        ],
+        "accuracy_mean": 0.6833333333333333,
+        "recall_mean": {
+          "negative": 0.8933333333333333,
+          "neutral": 0.2733333333333333,
+          "positive": 0.8833333333333333
+        }
+      },
+      "sentiment_ecommerce_pooled": {
+        "n": 2700,
+        "support": {
+          "negative": 986,
+          "neutral": 614,
+          "positive": 1100
+        },
+        "macro_f1_mean": 0.6374784585720925,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.6374784585720925
+        ],
+        "accuracy_mean": 0.667037037037037,
+        "recall_mean": {
+          "negative": 0.5486815415821501,
+          "neutral": 0.50814332247557,
+          "positive": 0.8618181818181818
+        }
+      },
+      "sentiment_maide_binary": {
+        "n": 163,
+        "support": {
+          "negative": 30,
+          "positive": 133
+        },
+        "macro_f1_mean": 0.8528021248339973,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.8528021248339973
+        ],
+        "accuracy_mean": 0.8957055214723927,
+        "recall_mean": {
+          "negative": 0.9666666666666667,
+          "positive": 0.8796992481203008
+        }
+      },
+      "provenance_maide": {
+        "n": 163,
+        "support": {
+          "authentic": 78,
+          "fake": 85
+        },
+        "macro_f1_mean": 0.9262443438914028,
+        "macro_f1_sd": null,
+        "macro_f1_by_seed": [
+          0.9262443438914028
+        ],
+        "accuracy_mean": 0.9263803680981595,
+        "recall_mean": {
+          "authentic": 0.9230769230769231,
+          "fake": 0.9294117647058824
+        }
+      }
+    }
+  },
+  "comparisons": {
+    "repair_xlmr_v2_minus_v1:sentiment_perekrestok": {
+      "difference": -0.025384384019089785,
+      "ci95": [
+        -0.04279700421762818,
+        -0.00901407194669764
+      ],
+      "bootstrap_sign_p": 0.003,
+      "pairs": 3,
+      "clusters": 899,
+      "replicates": 2000,
+      "holm_p_primary_family": 0.018000000000000002
+    },
+    "repair_xlmr_v2_minus_v1:sentiment_wildberries": {
+      "difference": 0.023872317384081576,
+      "ci95": [
+        -0.0002992260723503261,
+        0.04801909007300939
+      ],
+      "bootstrap_sign_p": 0.055,
+      "pairs": 3,
+      "clusters": 901,
+      "replicates": 2000,
+      "holm_p_primary_family": 0.22
+    },
+    "repair_xlmr_v2_minus_v1:sentiment_rureviews": {
+      "difference": 0.15426605929328432,
+      "ci95": [
+        0.12604281763831818,
+        0.18124558768004873
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 900,
+      "replicates": 2000,
+      "holm_p_primary_family": 0.0
+    },
+    "repair_xlmr_v2_minus_v1:sentiment_ecommerce_pooled": {
+      "difference": 0.054976865092225734,
+      "ci95": [
+        0.03993248742882388,
+        0.06981991434519245
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "repair_xlmr_v2_minus_v1:sentiment_maide_binary": {
+      "difference": 0.003403763699412717,
+      "ci95": [
+        -0.015546809486946138,
+        0.021794126993858364
+      ],
+      "bootstrap_sign_p": 0.709,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000,
+      "holm_p_primary_family": 1.0
+    },
+    "repair_xlmr_v2_minus_v1:provenance_maide": {
+      "difference": 0.004174483364650428,
+      "ci95": [
+        -0.010277175282507857,
+        0.018067246788177657
+      ],
+      "bootstrap_sign_p": 0.539,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000,
+      "holm_p_primary_family": 1.0
+    },
+    "repair_tfidf_v2_minus_v1:sentiment_perekrestok": {
+      "difference": -0.016309646107353637,
+      "ci95": [
+        -0.038044807733974645,
+        0.003981251995114609
+      ],
+      "bootstrap_sign_p": 0.123,
+      "pairs": 1,
+      "clusters": 899,
+      "replicates": 2000
+    },
+    "repair_tfidf_v2_minus_v1:sentiment_wildberries": {
+      "difference": -0.01132057826105215,
+      "ci95": [
+        -0.03939281070268823,
+        0.01689034732594691
+      ],
+      "bootstrap_sign_p": 0.412,
+      "pairs": 1,
+      "clusters": 901,
+      "replicates": 2000
+    },
+    "repair_tfidf_v2_minus_v1:sentiment_rureviews": {
+      "difference": 0.08239934472324295,
+      "ci95": [
+        0.04407322004296001,
+        0.11961503963222808
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 1,
+      "clusters": 900,
+      "replicates": 2000
+    },
+    "repair_tfidf_v2_minus_v1:sentiment_ecommerce_pooled": {
+      "difference": 0.02374908040660728,
+      "ci95": [
+        0.006244099084438401,
+        0.042737020189944346
+      ],
+      "bootstrap_sign_p": 0.01,
+      "pairs": 1,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "repair_tfidf_v2_minus_v1:sentiment_maide_binary": {
+      "difference": -0.0052132196162046895,
+      "ci95": [
+        -0.01675037518367778,
+        0.0
+      ],
+      "bootstrap_sign_p": 0.733,
+      "pairs": 1,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "repair_tfidf_v2_minus_v1:provenance_maide": {
+      "difference": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "bootstrap_sign_p": 1.0,
+      "pairs": 1,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "matched_mt_minus_st:sentiment_maide_binary": {
+      "difference": 0.003546731490878141,
+      "ci95": [
+        -0.023016523060673377,
+        0.03374049005617885
+      ],
+      "bootstrap_sign_p": 0.833,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000,
+      "holm_p_primary_family": 1.0
+    },
+    "matched_mt_minus_st:provenance_maide": {
+      "difference": 0.014492916358940641,
+      "ci95": [
+        0.0018996694358435937,
+        0.029602786099972845
+      ],
+      "bootstrap_sign_p": 0.042,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000,
+      "holm_p_primary_family": 0.21000000000000002
+    },
+    "historical_mt_minus_st:sentiment_ecommerce_pooled": {
+      "difference": -0.007781571069802351,
+      "ci95": [
+        -0.015038949426418508,
+        -0.0006322484787498878
+      ],
+      "bootstrap_sign_p": 0.033,
+      "pairs": 5,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "historical_mt_minus_st:sentiment_maide_binary": {
+      "difference": -0.020683624449453885,
+      "ci95": [
+        -0.05828809514491206,
+        0.013812434799148867
+      ],
+      "bootstrap_sign_p": 0.243,
+      "pairs": 5,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "historical_mt_minus_st:provenance_maide": {
+      "difference": 0.007379294187841645,
+      "ci95": [
+        -0.008517487655333184,
+        0.02474470221280149
+      ],
+      "bootstrap_sign_p": 0.415,
+      "pairs": 5,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "historical_mt_minus_tfidf_v1:sentiment_ecommerce_pooled": {
+      "difference": -0.005538363031048465,
+      "ci95": [
+        -0.02119694473579682,
+        0.010336568198905573
+      ],
+      "bootstrap_sign_p": 0.485,
+      "pairs": 5,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "historical_mt_minus_tfidf_v1:provenance_maide": {
+      "difference": 0.19682156801441736,
+      "ci95": [
+        0.13226143539136842,
+        0.2627778908308098
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 5,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "encoder_mbert_minus_xlmr_v1:sentiment_perekrestok": {
+      "difference": -0.03816249710145966,
+      "ci95": [
+        -0.06127362794063465,
+        -0.01609221939777241
+      ],
+      "bootstrap_sign_p": 0.001,
+      "pairs": 3,
+      "clusters": 899,
+      "replicates": 2000
+    },
+    "encoder_mbert_minus_xlmr_v1:sentiment_wildberries": {
+      "difference": -0.03622419791152198,
+      "ci95": [
+        -0.059794676893200394,
+        -0.013288752222694251
+      ],
+      "bootstrap_sign_p": 0.004,
+      "pairs": 3,
+      "clusters": 901,
+      "replicates": 2000
+    },
+    "encoder_mbert_minus_xlmr_v1:sentiment_rureviews": {
+      "difference": -0.010818422188607438,
+      "ci95": [
+        -0.029618324843721424,
+        0.00841086598608269
+      ],
+      "bootstrap_sign_p": 0.273,
+      "pairs": 3,
+      "clusters": 900,
+      "replicates": 2000
+    },
+    "encoder_mbert_minus_xlmr_v1:sentiment_ecommerce_pooled": {
+      "difference": -0.03137542378384025,
+      "ci95": [
+        -0.04301602735296122,
+        -0.019575627317629688
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "encoder_mbert_minus_xlmr_v1:sentiment_maide_binary": {
+      "difference": 0.016544060713897652,
+      "ci95": [
+        -0.010363792036033615,
+        0.04956092350101194
+      ],
+      "bootstrap_sign_p": 0.283,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "encoder_mbert_minus_xlmr_v1:provenance_maide": {
+      "difference": 0.004146043007204521,
+      "ci95": [
+        -0.01316325525485907,
+        0.02498542750603899
+      ],
+      "bootstrap_sign_p": 0.72,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "encoder_mdeberta_minus_xlmr_v1:sentiment_perekrestok": {
+      "difference": 0.028792186837352334,
+      "ci95": [
+        0.011145354832382324,
+        0.048185036638590625
+      ],
+      "bootstrap_sign_p": 0.001,
+      "pairs": 3,
+      "clusters": 899,
+      "replicates": 2000
+    },
+    "encoder_mdeberta_minus_xlmr_v1:sentiment_wildberries": {
+      "difference": 0.017732814002177338,
+      "ci95": [
+        -0.008691862116591035,
+        0.043602427684084885
+      ],
+      "bootstrap_sign_p": 0.19,
+      "pairs": 3,
+      "clusters": 901,
+      "replicates": 2000
+    },
+    "encoder_mdeberta_minus_xlmr_v1:sentiment_rureviews": {
+      "difference": 0.016822102099254943,
+      "ci95": [
+        -0.0004958404600409767,
+        0.03385276063699022
+      ],
+      "bootstrap_sign_p": 0.057,
+      "pairs": 3,
+      "clusters": 900,
+      "replicates": 2000
+    },
+    "encoder_mdeberta_minus_xlmr_v1:sentiment_ecommerce_pooled": {
+      "difference": 0.018282373467813768,
+      "ci95": [
+        0.007130827123769925,
+        0.030025702907036864
+      ],
+      "bootstrap_sign_p": 0.001,
+      "pairs": 3,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "encoder_mdeberta_minus_xlmr_v1:sentiment_maide_binary": {
+      "difference": 0.010032769695422106,
+      "ci95": [
+        -0.014546016238994382,
+        0.03624956733898493
+      ],
+      "bootstrap_sign_p": 0.447,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "encoder_mdeberta_minus_xlmr_v1:provenance_maide": {
+      "difference": -0.010282617680974012,
+      "ci95": [
+        -0.03617379698261734,
+        0.012527389441659613
+      ],
+      "bootstrap_sign_p": 0.408,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "char_tfidf_v2_minus_v1:sentiment_perekrestok": {
+      "difference": -0.008905808552144956,
+      "ci95": [
+        -0.028479858037718294,
+        0.010986925469894689
+      ],
+      "bootstrap_sign_p": 0.396,
+      "pairs": 1,
+      "clusters": 899,
+      "replicates": 2000
+    },
+    "char_tfidf_v2_minus_v1:sentiment_wildberries": {
+      "difference": -0.020479194461710648,
+      "ci95": [
+        -0.04791186741663913,
+        0.006341227362325014
+      ],
+      "bootstrap_sign_p": 0.133,
+      "pairs": 1,
+      "clusters": 901,
+      "replicates": 2000
+    },
+    "char_tfidf_v2_minus_v1:sentiment_rureviews": {
+      "difference": 0.07946030121277836,
+      "ci95": [
+        0.04065692747223131,
+        0.11760613069054217
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 1,
+      "clusters": 900,
+      "replicates": 2000
+    },
+    "char_tfidf_v2_minus_v1:sentiment_ecommerce_pooled": {
+      "difference": 0.023613114781364297,
+      "ci95": [
+        0.005838360120872752,
+        0.04081994136633506
+      ],
+      "bootstrap_sign_p": 0.006,
+      "pairs": 1,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "char_tfidf_v2_minus_v1:sentiment_maide_binary": {
+      "difference": -0.005288235630528382,
+      "ci95": [
+        -0.016332426077341953,
+        0.0
+      ],
+      "bootstrap_sign_p": 0.722,
+      "pairs": 1,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "char_tfidf_v2_minus_v1:provenance_maide": {
+      "difference": 0.0,
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "bootstrap_sign_p": 1.0,
+      "pairs": 1,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "char_tfidf_v1_minus_word_tfidf_v1:sentiment_perekrestok": {
+      "difference": -0.016780253505841225,
+      "ci95": [
+        -0.04313535983482731,
+        0.009141863200570997
+      ],
+      "bootstrap_sign_p": 0.211,
+      "pairs": 1,
+      "clusters": 899,
+      "replicates": 2000
+    },
+    "char_tfidf_v1_minus_word_tfidf_v1:sentiment_wildberries": {
+      "difference": -0.012920833518555774,
+      "ci95": [
+        -0.04190096225062771,
+        0.018192343686882245
+      ],
+      "bootstrap_sign_p": 0.421,
+      "pairs": 1,
+      "clusters": 901,
+      "replicates": 2000
+    },
+    "char_tfidf_v1_minus_word_tfidf_v1:sentiment_rureviews": {
+      "difference": 0.014739224062927159,
+      "ci95": [
+        -0.011444960783065799,
+        0.03908293747950773
+      ],
+      "bootstrap_sign_p": 0.28,
+      "pairs": 1,
+      "clusters": 900,
+      "replicates": 2000
+    },
+    "char_tfidf_v1_minus_word_tfidf_v1:sentiment_ecommerce_pooled": {
+      "difference": -0.006139626375358032,
+      "ci95": [
+        -0.021061754913784796,
+        0.00897471262686609
+      ],
+      "bootstrap_sign_p": 0.419,
+      "pairs": 1,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "char_tfidf_v1_minus_word_tfidf_v1:sentiment_maide_binary": {
+      "difference": 0.06805335804289636,
+      "ci95": [
+        0.014473737832164574,
+        0.1270404225413832
+      ],
+      "bootstrap_sign_p": 0.018,
+      "pairs": 1,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "char_tfidf_v1_minus_word_tfidf_v1:provenance_maide": {
+      "difference": 0.13575756424623453,
+      "ci95": [
+        0.07186967906948889,
+        0.20095054756619232
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 1,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "probe_e5_minus_xlmr_v1:sentiment_perekrestok": {
+      "difference": -0.07950320205738,
+      "ci95": [
+        -0.10832238544725135,
+        -0.05173620104952285
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 899,
+      "replicates": 2000
+    },
+    "probe_e5_minus_xlmr_v1:sentiment_wildberries": {
+      "difference": 0.02101768287739325,
+      "ci95": [
+        -0.016231158396947207,
+        0.05450545754458273
+      ],
+      "bootstrap_sign_p": 0.269,
+      "pairs": 3,
+      "clusters": 901,
+      "replicates": 2000
+    },
+    "probe_e5_minus_xlmr_v1:sentiment_rureviews": {
+      "difference": 0.06569007008351631,
+      "ci95": [
+        0.04009503167966935,
+        0.09173755855185975
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 900,
+      "replicates": 2000
+    },
+    "probe_e5_minus_xlmr_v1:sentiment_ecommerce_pooled": {
+      "difference": 0.0035555173628962766,
+      "ci95": [
+        -0.012984752021789246,
+        0.019779764260163084
+      ],
+      "bootstrap_sign_p": 0.637,
+      "pairs": 3,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "probe_e5_minus_xlmr_v1:sentiment_maide_binary": {
+      "difference": -0.029701146017114488,
+      "ci95": [
+        -0.08292068602714035,
+        0.016869817999842256
+      ],
+      "bootstrap_sign_p": 0.223,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "probe_e5_minus_xlmr_v1:provenance_maide": {
+      "difference": -0.007800822316684812,
+      "ci95": [
+        -0.040534263529989865,
+        0.02759841025629602
+      ],
+      "bootstrap_sign_p": 0.694,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "probe_bge_minus_xlmr_v1:sentiment_perekrestok": {
+      "difference": -0.06459202074947286,
+      "ci95": [
+        -0.09046046309495423,
+        -0.03766223920360891
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 899,
+      "replicates": 2000
+    },
+    "probe_bge_minus_xlmr_v1:sentiment_wildberries": {
+      "difference": 0.0319050440198102,
+      "ci95": [
+        0.0008109461262352023,
+        0.06458223833447443
+      ],
+      "bootstrap_sign_p": 0.047,
+      "pairs": 3,
+      "clusters": 901,
+      "replicates": 2000
+    },
+    "probe_bge_minus_xlmr_v1:sentiment_rureviews": {
+      "difference": 0.07696745310043059,
+      "ci95": [
+        0.0513885312889106,
+        0.10150391283600527
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 900,
+      "replicates": 2000
+    },
+    "probe_bge_minus_xlmr_v1:sentiment_ecommerce_pooled": {
+      "difference": 0.016704666351487818,
+      "ci95": [
+        0.0014652512611887298,
+        0.0318979407611242
+      ],
+      "bootstrap_sign_p": 0.037,
+      "pairs": 3,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "probe_bge_minus_xlmr_v1:sentiment_maide_binary": {
+      "difference": -0.004875643223484216,
+      "ci95": [
+        -0.047083116499443654,
+        0.03665085948028419
+      ],
+      "bootstrap_sign_p": 0.833,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "probe_bge_minus_xlmr_v1:provenance_maide": {
+      "difference": -0.019963840906882784,
+      "ci95": [
+        -0.05962220528548481,
+        0.014297879584670027
+      ],
+      "bootstrap_sign_p": 0.274,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "llm_qwen7b_minus_xlmr_v1:sentiment_perekrestok": {
+      "difference": -0.04093422939450505,
+      "ci95": [
+        -0.07916471491279546,
+        0.0024421031466873465
+      ],
+      "bootstrap_sign_p": 0.062,
+      "pairs": 3,
+      "clusters": 899,
+      "replicates": 2000
+    },
+    "llm_qwen7b_minus_xlmr_v1:sentiment_wildberries": {
+      "difference": -0.08155009060305307,
+      "ci95": [
+        -0.11927960807577245,
+        -0.04469573863333993
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 901,
+      "replicates": 2000
+    },
+    "llm_qwen7b_minus_xlmr_v1:sentiment_rureviews": {
+      "difference": -0.030981715756898048,
+      "ci95": [
+        -0.06273543548704966,
+        0.001213249161435292
+      ],
+      "bootstrap_sign_p": 0.059,
+      "pairs": 3,
+      "clusters": 900,
+      "replicates": 2000
+    },
+    "llm_qwen7b_minus_xlmr_v1:sentiment_ecommerce_pooled": {
+      "difference": -0.056292239298545765,
+      "ci95": [
+        -0.0775409536533421,
+        -0.03517423640937552
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 2700,
+      "replicates": 2000
+    },
+    "llm_qwen7b_minus_xlmr_v1:sentiment_maide_binary": {
+      "difference": -0.03591437017949639,
+      "ci95": [
+        -0.08679765946074222,
+        0.009609533464795508
+      ],
+      "bootstrap_sign_p": 0.122,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "detector_fast_detectgpt_minus_xlmr_v1:provenance_maide": {
+      "difference": -0.38640409312760654,
+      "ci95": [
+        -0.4729112139514644,
+        -0.298941662296818
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    },
+    "detector_binoculars_minus_xlmr_v1:provenance_maide": {
+      "difference": -0.37138733792525924,
+      "ci95": [
+        -0.4564021246405776,
+        -0.29199015949133417
+      ],
+      "bootstrap_sign_p": 0.0,
+      "pairs": 3,
+      "clusters": 80,
+      "replicates": 2000
+    }
+  },
+  "primary_family": [
+    "repair_xlmr_v2_minus_v1:sentiment_perekrestok",
+    "repair_xlmr_v2_minus_v1:sentiment_wildberries",
+    "repair_xlmr_v2_minus_v1:sentiment_rureviews",
+    "repair_xlmr_v2_minus_v1:sentiment_maide_binary",
+    "repair_xlmr_v2_minus_v1:provenance_maide",
+    "matched_mt_minus_st:sentiment_maide_binary",
+    "matched_mt_minus_st:provenance_maide"
+  ],
+  "bootstrap": "paired; resamples test records (MAiDE-up: hotel clusters); seed-matched pairs averaged; percentile 95% CI",
+  "runtime": {
+    "python": "3.12.12",
+    "platform": "macOS-26.2-arm64-arm-64bit"
+  }
+}

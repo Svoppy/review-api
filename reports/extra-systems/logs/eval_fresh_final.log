@@ -1,0 +1,42 @@
+scored models/multiseed/article30k-m2pro/multitask/seed-11
+scored models/multiseed/article30k-m2pro/multitask/seed-21
+scored models/multiseed/article30k-m2pro/multitask/seed-42
+scored models/multiseed/article30k-m2pro/multitask/seed-84
+scored models/multiseed/article30k-m2pro/multitask/seed-126
+scored models/multiseed/article30k-m2pro/single-task-sentiment/seed-11
+scored models/multiseed/article30k-m2pro/single-task-sentiment/seed-21
+scored models/multiseed/article30k-m2pro/single-task-sentiment/seed-42
+scored models/multiseed/article30k-m2pro/single-task-sentiment/seed-84
+scored models/multiseed/article30k-m2pro/single-task-sentiment/seed-126
+scored models/multiseed/article30k-m2pro/single-task-authenticity/seed-11
+scored models/multiseed/article30k-m2pro/single-task-authenticity/seed-21
+scored models/multiseed/article30k-m2pro/single-task-authenticity/seed-42
+scored models/multiseed/article30k-m2pro/single-task-authenticity/seed-84
+scored models/multiseed/article30k-m2pro/single-task-authenticity/seed-126
+scored models/multiseed/repair-paired-v1/multitask/seed-11
+scored models/multiseed/repair-paired-v1/multitask/seed-21
+scored models/multiseed/repair-paired-v1/multitask/seed-42
+scored models/multiseed/repair-paired-v2/multitask/seed-11
+scored models/multiseed/repair-paired-v2/multitask/seed-21
+scored models/multiseed/repair-paired-v2/multitask/seed-42
+scored models/multiseed/matched-fresh/multitask/seed-11
+scored models/multiseed/matched-fresh/multitask/seed-21
+scored models/multiseed/matched-fresh/multitask/seed-42
+scored models/multiseed/matched-fresh/single-task-sentiment/seed-11
+scored models/multiseed/matched-fresh/single-task-sentiment/seed-21
+scored models/multiseed/matched-fresh/single-task-sentiment/seed-42
+scored models/multiseed/matched-fresh/single-task-authenticity/seed-11
+scored models/multiseed/matched-fresh/single-task-authenticity/seed-21
+scored models/multiseed/matched-fresh/single-task-authenticity/seed-42
+scored models/multiseed/mbert-v1/multitask/seed-11
+scored models/multiseed/mbert-v1/multitask/seed-21
+scored models/multiseed/mbert-v1/multitask/seed-42
+/Users/diaskazikhanov/Desktop/aitu/nirm/.venv312/lib/python3.12/site-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+Loading weights:   0%|          | 0/198 [00:00<?, ?it/s]Loading weights: 100%|██████████| 198/198 [00:00<00:00, 7553.80it/s]
+scored models/multiseed/mdeberta-v1/multitask/seed-11
+Loading weights:   0%|          | 0/198 [00:00<?, ?it/s]Loading weights: 100%|██████████| 198/198 [00:00<00:00, 7641.59it/s]
+scored models/multiseed/mdeberta-v1/multitask/seed-21
+Loading weights:   0%|          | 0/198 [00:00<?, ?it/s]Loading weights: 100%|██████████| 198/198 [00:00<00:00, 8445.25it/s]
+scored models/multiseed/mdeberta-v1/multitask/seed-42
+wrote /Users/diaskazikhanov/Desktop/aitu/nirm/reports/fresh-test/results.json

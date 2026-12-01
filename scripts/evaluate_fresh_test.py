@@ -5,6 +5,9 @@ Systems (missing checkpoints are skipped and listed in the output):
   hist_mt / hist_st         historical v1 XLM-R checkpoints (5 seeds; single-task uses the HF head)
   repair_v1 / repair_v2     multitask XLM-R, identical configuration on each snapshot (3 seeds)
   matched_mt / matched_st   matched multitask vs shared-head single-task on the MAiDE-up common-label subset
+  mbert_v1 / mdeberta_v1    multitask mBERT / mDeBERTa-v3, same configuration/split/seeds as repair_v1 (encoder controls)
+  extra systems             reports/extra-systems/predictions/*.json (char TF-IDF, frozen-encoder
+                            probes, zero-shot LLM, zero-shot detectors); secondary comparisons only
 
 Usage: PYTHONPATH=src .venv312/bin/python scripts/evaluate_fresh_test.py
 """
@@ -122,6 +125,10 @@ TASK_VIEWS = {
 }
 
 
+SENTIMENT_VIEWS = [v for v in TASK_VIEWS if v.startswith("sentiment")]
+ALL_VIEWS = list(TASK_VIEWS)
+
+
 def view_indices(rows, view):
     comps, field, _ = TASK_VIEWS[view]
     return [i for i, r in enumerate(rows) if r["_component"] in comps and r.get(field) is not None]
@@ -207,6 +214,7 @@ def main() -> int:
     parser.add_argument("--device", default="mps")
     parser.add_argument("--replicates", type=int, default=2000)
     parser.add_argument("--skip-checkpoints", action="store_true", help="Score only the TF-IDF systems.")
+    parser.add_argument("--extra-dir", type=Path, default=ROOT / "reports/extra-systems/predictions")
     args = parser.parse_args()
 
     rows = load_fresh()
@@ -233,6 +241,8 @@ def main() -> int:
         "repair_v2": [("models/multiseed/repair-paired-v2/multitask", s) for s in (11, 21, 42)],
         "matched_mt": [("models/multiseed/matched-fresh/multitask", s) for s in (11, 21, 42)],
         "matched_st": [(f"models/multiseed/matched-fresh/single-task-{t}", s) for t in ("sentiment", "authenticity") for s in (11, 21, 42)],
+        "mbert_v1": [("models/multiseed/mbert-v1/multitask", s) for s in (11, 21, 42)],
+        "mdeberta_v1": [("models/multiseed/mdeberta-v1/multitask", s) for s in (11, 21, 42)],
     }
     for name, items in ({} if args.skip_checkpoints else checkpoint_sets).items():
         for base, seed in items:
@@ -244,6 +254,17 @@ def main() -> int:
             for task, p in preds.items():
                 systems[name][task].append(p)
             print(f"scored {base}/seed-{seed}", flush=True)
+
+    extra_files = sorted(args.extra_dir.glob("*.json")) if args.extra_dir.exists() else []
+    extra_sha: dict[str, str] = {}
+    for path in extra_files:
+        payload_extra = json.loads(path.read_text())
+        fresh_preds = payload_extra.get("predictions", {}).get("fresh", {})
+        if any(len(v) != len(rows) for v in fresh_preds.values()):
+            raise SystemExit(f"{path} fresh predictions are not aligned with the fresh test")
+        for task, p in fresh_preds.items():
+            systems[path.stem][task].append(p)
+        extra_sha[path.stem] = sha256_file(path)
 
     def task_of(view: str) -> str:
         return "authenticity" if view.startswith("provenance") else "sentiment"
@@ -259,6 +280,16 @@ def main() -> int:
         "matched_mt_minus_st": ("matched_mt", "matched_st", ["sentiment_maide_binary", "provenance_maide"]),
         "historical_mt_minus_st": ("hist_mt", "hist_st", ["sentiment_ecommerce_pooled", "sentiment_maide_binary", "provenance_maide"]),
         "historical_mt_minus_tfidf_v1": ("hist_mt", "tfidf_v1", ["sentiment_ecommerce_pooled", "provenance_maide"]),
+        # secondary (not in the Holm family): encoder, feature and zero-shot controls vs repair_v1 XLM-R
+        "encoder_mbert_minus_xlmr_v1": ("mbert_v1", "repair_v1", ALL_VIEWS),
+        "encoder_mdeberta_minus_xlmr_v1": ("mdeberta_v1", "repair_v1", ALL_VIEWS),
+        "char_tfidf_v2_minus_v1": ("char_tfidf_v2", "char_tfidf_v1", ALL_VIEWS),
+        "char_tfidf_v1_minus_word_tfidf_v1": ("char_tfidf_v1", "tfidf_v1", ALL_VIEWS),
+        "probe_e5_minus_xlmr_v1": ("probe_e5", "repair_v1", ALL_VIEWS),
+        "probe_bge_minus_xlmr_v1": ("probe_bge", "repair_v1", ALL_VIEWS),
+        "llm_qwen7b_minus_xlmr_v1": ("llm_qwen7b_zeroshot", "repair_v1", SENTIMENT_VIEWS),
+        "detector_fast_detectgpt_minus_xlmr_v1": ("detector_fast_detectgpt", "repair_v1", ["provenance_maide"]),
+        "detector_binoculars_minus_xlmr_v1": ("detector_binoculars", "repair_v1", ["provenance_maide"]),
     }
     comparisons: dict[str, Any] = {}
     for key, (a, b, views) in comparisons_spec.items():
@@ -277,6 +308,7 @@ def main() -> int:
         "manifest_sha256": sha256_file(MANIFEST),
         "code_sha256": sha256_file(Path(__file__)),
         "missing_checkpoints": missing,
+        "extra_prediction_files_sha256": extra_sha,
         "seeds_per_system": {k: {t: len(v) for t, v in d.items()} for k, d in systems.items()},
         "scores": scores,
         "comparisons": comparisons,
