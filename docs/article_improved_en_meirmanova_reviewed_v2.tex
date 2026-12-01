@@ -152,14 +152,14 @@ focuses instead on how the text was produced
 definition. MAiDE-up provides the generation label, and the three
 e-commerce sources supply sentiment supervision. MAGE examines
 machine-generated text under changes in domain and generator
-\citep{li2024mage}. Our fixed-split hotel results describe a narrower
+\citep{li2024mage}. The fixed-split hotel results here describe a narrower
 within-corpus setting.
 
 \paragraph{Dataset documentation and leakage.}
 Datasheets and data statements ask dataset creators to record how
 instances and labels were produced and what populations they represent
-\citep{gebru2021datasheets,bender2018datastatements}. Our snapshot
-comparison applies that idea to two versions of one corpus. Leakage
+\citep{gebru2021datasheets,bender2018datastatements}. The snapshot
+comparison in this study applies that idea to two versions of one corpus. Leakage
 occurs when information about the test target reaches training through
 the data or the protocol \citep{kaufman2012leakage}; it has been traced
 across many applied machine-learning studies
@@ -245,9 +245,9 @@ with support for quoted multiline fields, maps the spelling to
 \texttt{neutral}, and skips empty reviews. The repaired snapshot was
 sampled with the original source quotas.
 
-For each source, we compare class counts in the two JSONL snapshots.
-We join rows by source and record identifier and compare the complete
-parsed payload for matches. This test measures exact record preservation
+For each source, class counts are compared across the two JSONL
+snapshots, and rows are joined by source and record identifier to
+compare the complete parsed payload. This test measures exact record preservation
 under the stored identifiers. The parser assigns RuReviews identifiers
 from parsed row indices, so the identifiers of the two RuReviews exports
 cannot establish a one-to-one map between raw reviews by themselves.
@@ -280,8 +280,8 @@ respective rules. The entity check covers the identifiers available in
 the source metadata. The audit gives no measure of semantic similarity
 or generalization to unseen entities.
 
-To show that entity-disjoint partitions can be built from v2, we also
-generated a product-held-out split with seed 42. It treats records
+To show that entity-disjoint partitions can be built from v2, a
+product-held-out split was also generated with seed 42. It treats records
 sharing a source-scoped product or hotel identifier, together with
 records linked by identical normalized text, as one connected component
 and assigns components to partitions (10\% test, then one ninth of the
@@ -304,8 +304,8 @@ identifiers, which only Perekrestok provides, are treated the same way.
 RuReviews has no identifiers and is excluded. MAiDE-up sentiment is
 scored over the fixed three-class label set here, as in the historical
 reports, but as binary Macro-F1 on the fresh test, so the two scales
-are not directly comparable. We report seen-minus-unseen
-Macro-F1 within each source and pooled over sources. Intervals use 2,000
+are not directly comparable. Seen-minus-unseen Macro-F1 is reported
+within each source and pooled over sources. Intervals use 2,000
 bootstrap replicates that resample entities within each stratum, with the
 statistic averaged over seeds. Because the sources differ in label rules
 and difficulty, the within-source differences are the relevant
@@ -372,15 +372,15 @@ this correction on model performance remains unmeasured.
 
 The primary metric is Macro-F1, the arithmetic mean of per-class F1
 over the fixed label set for a given task. Undefined class F1 is set
-to zero. Accuracy is secondary. We report class support alongside
-slice scores and show, where useful, the mean over classes with
+to zero. Accuracy is secondary. Class support is reported alongside
+slice scores, together with, where useful, the mean over classes with
 positive support using the same confusion matrix. Source, domain,
 and language slices require at least 25 labelled test records.
 
 The historical Transformer comparisons use five training seeds (11, 21,
 42, 84, and 126) on one test partition; the fresh-test arms use three
-(Section~\ref{sec:fresh-method}). We report the mean and sample standard
-deviation across seeds. The classical reference is deterministic under
+(Section~\ref{sec:fresh-method}). Results are given as the mean and
+sample standard deviation across seeds. The classical reference is deterministic under
 the fixed configuration. Paired intervals use 2,000 test-example
 bootstrap replicates. Each replicate uses one set of sampled indices
 for both systems and all matched seed pairs. The statistic is their
@@ -397,36 +397,37 @@ and without adjustment for recurring products, hotels, or users.
 \subsection{Shared-Test Sensitivity Analysis for the Repair}
 \label{sec:repair-evaluation}
 
-We fit the same class-balanced TF--IDF and logistic-regression sentiment
-pipeline once per 30,000-row snapshot. The vectorizer uses unigrams and
+The same class-balanced TF--IDF and logistic-regression sentiment
+pipeline is fitted once per 30,000-row snapshot. The vectorizer uses unigrams and
 bigrams with a maximum of 50,000 features. The optimizer has a
 1,000-iteration limit, with random state 42 and one CPU thread.
 Both fits use the same settings. Each pipeline fits its vocabulary
 and classifier to its own training corpus.
 
 We built a single test from the raw RuReviews release and froze its
-membership before either fit. We replayed the legacy parser and checked
+membership before either fit. Replaying the legacy parser, we checked
 normalized review text, label and ordinal against all 60,602 stored
 legacy outputs. This maps each legacy record to the physical lines it
 consumed, including lines from neutral reviews absorbed into later
-records. We separately parsed the quoted raw export and checked its
-89,999 nonempty records against the corrected export. Using these
-maps, we screened the test candidates against 12 local corpus pools
+records. The quoted raw export was parsed separately, and its 89,999
+nonempty records were checked against the corrected export. Using these
+maps, the test candidates were screened against 12 local corpus pools
 covering both training inputs and earlier benchmark and pilot
-material. We excluded raw rows whose lines intersected selected
-legacy spans or whose ordinals occurred in the corrected pools.
+material. Raw rows were excluded if their lines intersected selected
+legacy spans or their ordinals occurred in the corrected pools.
 This removed 38,591 raw rows by identity or span.
 
-We then excluded exact normalized texts found among screened rows or
-pool inputs, grouped remaining reviews by normalized text, removed 56
-groups with conflicting labels, and removed 969 groups whose entire
-normalized text occurred as a contiguous whitespace-token sequence
-in a screened text. We sampled 300 unique normalized texts per class
-with seed 42 from the remaining 47,983 candidates. Targets are the
+Next, exact normalized texts found among screened rows or pool inputs
+were excluded and the remaining reviews were grouped by normalized
+text. This step removed 56 groups with conflicting labels and 969
+groups whose entire normalized text occurred as a contiguous
+whitespace-token sequence in a screened text. From the remaining 47,983
+candidates, 300 unique normalized texts per class were sampled with
+seed 42. Targets are the
 source's rating-derived labels. The 900 reviews form a class-balanced
 test from the same raw source release and have no product or reviewer IDs.
 
-We evaluate both fitted pipelines on those exact reviews and report
+Both fitted pipelines are evaluated on those exact reviews with
 Macro-F1 and per-class recall, with neutral F1 as a diagnostic. The
 paired percentile intervals for Macro-F1 and neutral recall use 2,000
 resamples, drawn within each target class. Both pipelines use the same
@@ -437,7 +438,7 @@ pipelines and the balanced class design.
 
 The same two TF--IDF training procedures were evaluated on a separately
 published dataset. Yandex Geo Reviews contains Russian reviews of
-organizations \citep{yandexgeo}. We selected 22,500 texts, 7,500 per
+organizations \citep{yandexgeo}. The test contains 22,500 texts, 7,500 per
 sentiment class, with one text per source-scoped organization. The test
 preserves the frozen 7,500-review selection, which itself includes the
 original 1,500, and adds 15,000 reviews from previously unselected
@@ -500,9 +501,9 @@ diagnostic pipelines of that section were fitted to all 30,000 records,
 their RuReviews scores (Table~\ref{tab:repair-performance}) differ
 slightly from those reported here for the same 900 reviews.
 
-For each difference we average the per-seed Macro-F1 difference over
-the three paired seeds and resample test records with 2,000 bootstrap
-replicates. The two-sided $p$ value is twice the smaller share of
+Each difference is the per-seed Macro-F1 difference averaged over
+the three paired seeds, with 2,000 bootstrap replicates over test
+records. The two-sided $p$ value is twice the smaller share of
 replicates at or below and at or above zero; with 2,000 replicates a
 share of zero is reported as $p<0.001$. E-commerce records each have a distinct product, so the
 record is the resampling unit; MAiDE-up reviews are resampled by hotel.
@@ -513,7 +514,7 @@ control-system results are secondary and unadjusted. The frozen plan
 in the manifest named three-class sentiment, record-level resampling
 and no multiplicity rule. After the freeze we added resampling by hotel
 for MAiDE-up, binary sentiment for the common-label MAiDE-up subset
-(which has no neutral labels) and Holm's correction; we report these as
+(which has no neutral labels) and Holm's correction; these are
 deviations from the plan. Component-level three-class e-commerce scores
 are as planned.
 
