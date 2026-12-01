@@ -100,35 +100,43 @@ arises at evaluation. Grouping identical review texts protects the test
 from exact repeats, while the same hotels, products or users can still occur
 in training and test.
 
-We examine both issues in ReviewGuard, which uses multilingual
-XLM-RoBERTa \citep{conneau2020xlmr} to predict sentiment and
-text-generation provenance. The provenance label distinguishes human-authored
-from AI-generated hotel reviews in MAiDE-up \citep{ignat2025maide}.
-The corpus also includes e-commerce reviews carrying sentiment labels.
-This label coverage determines the scope of each evaluation.
+We examine both issues in ReviewGuard, which uses XLM-RoBERTa
+\citep{conneau2020xlmr} to predict two targets: review sentiment and
+text-generation provenance, the latter distinguishing human-authored from
+AI-generated hotel reviews in MAiDE-up \citep{ignat2025maide}. Only
+MAiDE-up carries both labels; the e-commerce sources carry sentiment
+only, and this label coverage determines the scope of each evaluation.
+The corpus is multilingual by composition rather than by design for
+cross-lingual study. Its 23,000 e-commerce reviews are Russian, and all
+6,266 non-Russian texts come from the single hotel source, which is also
+the only source of provenance labels. Language, domain and labelling
+scheme therefore vary together. The study concerns how such a corpus is
+assembled and evaluated, not transfer between languages.
 
-The contribution is an audit protocol for multi-source corpora with
-partial labels (Table~\ref{tab:audit-protocol}) and its application to
-ReviewGuard: a versioned comparison of corpus composition, an audit of
-text and entity overlap with seen-versus-unseen scoring, and a fresh
-entity-disjoint test frozen before training, on which we estimate the
-effect of the corpus repair and of multitask training under matched
-conditions. Control systems (other encoders, frozen embedding probes,
-zero-shot detectors and a zero-shot language model) test whether these
-conclusions depend on the choice of XLM-RoBERTa and separate
-memorization from differences in difficulty. The parser defect provides a concrete case in which
-aggregate corpus size stayed fixed while the support for a class
-shifted substantially. We ask three questions.
+The main contribution is an audit of a multi-source corpus with partial
+labels whose findings have measurable consequences for model
+evaluation. In ReviewGuard the corpus kept its size of 30,000 records
+while a parser defect nearly removed the neutral class from one source;
+a split that held out every repeated text still left most test records
+attached to products and hotels seen in training; and a fresh
+entity-disjoint test, frozen before training, showed which model
+comparisons survive once both problems are removed. The checks are
+summarized as a transferable protocol (Table~\ref{tab:audit-protocol})
+that states, for each check, the minimum input, the defect it detects
+and the decision it changes. A comparison of multitask and single-task
+training under matched conditions is a secondary result. Control systems
+(other encoders, frozen embedding probes, zero-shot detectors and a
+zero-shot language model) test whether the conclusions depend on the
+choice of XLM-RoBERTa and separate memorization from differences in
+difficulty. Three questions structure the Results.
 
 \begin{enumerate}[label=\textbf{RQ\arabic*.},leftmargin=*]
-\item How were task labels constructed, and what changed in the corpus
-after repairing RuReviews normalization?
-\item What forms of overlap does the evaluation split prevent, and which
-dependencies remain between training and test?
-\item What do the historical comparisons establish, and how do the
-repair and the choice of multitask training change performance when
-models are trained under matched conditions and scored on a fresh
-entity-disjoint test?
+\item What does a per-source audit of label support reveal about the
+corpus that its overall size conceals?
+\item Which dependencies between training and test remain after
+text-level grouping, and do they affect the historical scores?
+\item Which conclusions about models change when they are retrained
+under matched conditions and scored on a fresh entity-disjoint test?
 \end{enumerate}
 
 \section{Related Work}\label{sec:related}
@@ -280,15 +288,6 @@ respective rules. The entity check covers the identifiers available in
 the source metadata. The audit gives no measure of semantic similarity
 or generalization to unseen entities.
 
-To show that entity-disjoint partitions can be built from v2, a
-product-held-out split was also generated with seed 42. It treats records
-sharing a source-scoped product or hotel identifier, together with
-records linked by identical normalized text, as one connected component
-and assigns components to partitions (10\% test, then one ninth of the
-remainder for validation). RuReviews records carry no product identifier
-and are excluded, so this split covers the 27,000 records of the other
-three sources. No model results are reported on it
-(Section~\ref{sec:limitations}).
 
 \subsection{Seen-Versus-Unseen Entity Analysis}\label{sec:entity-method}
 
@@ -394,62 +393,6 @@ fitted models and the corpus split fixed. They treat rows as the
 resampling unit, with uncertainty conditional on the observed test
 and without adjustment for recurring products, hotels, or users.
 
-\subsection{Shared-Test Sensitivity Analysis for the Repair}
-\label{sec:repair-evaluation}
-
-The same class-balanced TF--IDF and logistic-regression sentiment
-pipeline is fitted once per 30,000-row snapshot. The vectorizer uses unigrams and
-bigrams with a maximum of 50,000 features. The optimizer has a
-1,000-iteration limit, with random state 42 and one CPU thread.
-Both fits use the same settings. Each pipeline fits its vocabulary
-and classifier to its own training corpus.
-
-We built a single test from the raw RuReviews release and froze its
-membership before either fit. Replaying the legacy parser, we checked
-normalized review text, label and ordinal against all 60,602 stored
-legacy outputs. This maps each legacy record to the physical lines it
-consumed, including lines from neutral reviews absorbed into later
-records. The quoted raw export was parsed separately, and its 89,999
-nonempty records were checked against the corrected export. Using these
-maps, the test candidates were screened against 12 local corpus pools
-covering both training inputs and earlier benchmark and pilot
-material. Raw rows were excluded if their lines intersected selected
-legacy spans or their ordinals occurred in the corrected pools.
-This removed 38,591 raw rows by identity or span.
-
-Next, exact normalized texts found among screened rows or pool inputs
-were excluded and the remaining reviews were grouped by normalized
-text. This step removed 56 groups with conflicting labels and 969
-groups whose entire normalized text occurred as a contiguous
-whitespace-token sequence in a screened text. From the remaining 47,983
-candidates, 300 unique normalized texts per class were sampled with
-seed 42. Targets are the
-source's rating-derived labels. The 900 reviews form a class-balanced
-test from the same raw source release and have no product or reviewer IDs.
-
-Both fitted pipelines are evaluated on those exact reviews with
-Macro-F1 and per-class recall, with neutral F1 as a diagnostic. The
-paired percentile intervals for Macro-F1 and neutral recall use 2,000
-resamples, drawn within each target class. Both pipelines use the same
-indices in each replicate. These intervals condition on the fitted
-pipelines and the balanced class design.
-
-\subsection{External Rating-Based Tests}
-
-The same two TF--IDF training procedures were evaluated on a separately
-published dataset. Yandex Geo Reviews contains Russian reviews of
-organizations \citep{yandexgeo}. The test contains 22,500 texts, 7,500 per
-sentiment class, with one text per source-scoped organization. The test
-preserves the frozen 7,500-review selection, which itself includes the
-original 1,500, and adds 15,000 reviews from previously unselected
-organizations. Ratings 1--2, 3 and 4--5 map to negative, neutral and
-positive. The test was screened against 16 local prior corpus files
-using case-folded, whitespace-normalized text and direct token
-containment, excludes repeated normalized texts and was fixed before the
-present evaluation. Intervals use 2,000 paired, class-stratified
-bootstrap replicates, conditional on the two fitted models and the
-selected class proportions; each record has a distinct organization.
-
 \subsection{Fresh Entity-Disjoint Test}\label{sec:fresh-method}
 
 Because the v1 test shares entities with training and the v2
@@ -540,46 +483,22 @@ the MPS gather path produced out-of-range indices
 
 \subsection{Control Systems}\label{sec:controls-method}
 
-The control systems test whether the conclusions depend on the encoder
-or on supervised training on this corpus. Unless stated otherwise,
-each is trained on the seed-42 v1 training partition, tuned only on its
-validation partition and scored on the fresh test and, for the
-seen-versus-unseen analysis, on the v1 test.
-\begin{itemize}[leftmargin=*,itemsep=1pt]
-\item \emph{Character TF--IDF}: character $n$-grams of length 2--5 within
-word boundaries (at most 200,000 features, minimum document frequency 2,
-sublinear term frequency) with class-balanced logistic regression,
-fitted to v1 and, as a third repair comparison, to v2.
-\item \emph{Frozen embedding probes}: multilingual-e5-base
-\citep{wang2024e5} with mean pooling and BGE-M3 \citep{chen2024bgem3}
-with first-token pooling, each L2-normalized at maximum length 192 and
-followed by class-balanced logistic regression; the regularization
-constant was chosen from $\{0.1,1,10\}$ on validation Macro-F1.
-\item \emph{Other encoders}: multilingual BERT \citep{devlin2019bert}
-and mDeBERTa-v3-base \citep{he2023debertav3}, trained with the v1 repair
-configuration (multitask, two epochs, final step) and seeds 11, 21 and
-42, so that only the encoder differs from the v1 XLM-RoBERTa arm.
-\item \emph{Zero-shot detectors}: Fast-DetectGPT
-\citep{bao2024fastdetectgpt} with Qwen2.5-1.5B \citep{qwen2025qwen25}
-as scoring model, and Binoculars \citep{hans2024binoculars} with
-Qwen2.5-1.5B as observer and its instruction-tuned version as
-performer, on the first 256 tokens. Only the decision threshold was
-fitted, by maximizing Macro-F1 on the v1 validation hotel reviews.
-\item \emph{Zero-shot language model}: Qwen2.5-7B-Instruct
-\citep{qwen2025qwen25}, 4-bit quantized and run locally, asked for the
-overall sentiment as one of three words. The prediction is the label
-whose first token has the highest next-token probability; reviews are
-truncated to 2,000 characters. No prompt tuning was done. As for every
-three-class system, a neutral prediction on a MAiDE-up review counts as
-an error in binary Macro-F1.
-\end{itemize}
-Model revisions are pinned in the prediction files. These systems are
-compared with the three-seed v1 XLM-RoBERTa arm by the same paired
-bootstrap as above.
+Control systems test whether the conclusions depend on the encoder or on
+supervised training on this corpus: character TF--IDF, frozen
+multilingual-e5 and BGE-M3 embedding probes, mBERT and mDeBERTa-v3
+fine-tuned with the v1 repair configuration, the zero-shot detectors
+Fast-DetectGPT and Binoculars, and the zero-shot language model
+Qwen2.5-7B-Instruct. Trained systems use the seed-42 v1 training
+partition and are tuned only on its validation partition;
+Appendix~\ref{app:controls} gives their settings. They are scored on the
+fresh test and, for the seen-versus-unseen analysis, on the v1 test, and
+compared with the three-seed v1 XLM-RoBERTa arm by the paired bootstrap
+above.
+
 
 \section{Results}\label{sec:results}
 
-\subsection{RQ1. Corpus Composition and the RuReviews Repair}
+\subsection{RQ1. A Class Defect Hidden by Constant Corpus Size}
 
 The raw RuReviews export contains 30,000 entries per class. One positive
 entry has empty text. The legacy export yields 60,602 parsed records
@@ -660,7 +579,15 @@ on all 7,000 hotel records in both snapshots, including human-authored
 records. The classifier target is the separate authorship label, so the
 metadata defect leaves the measured target unchanged.
 
-\subsection{RQ2. Text Separation and Entity Recurrence}
+The repair matters for models trained on the corpus. On a shared,
+class-balanced RuReviews test of 900 reviews, a TF--IDF pipeline refitted
+to v2 recovered neutral reviews (neutral recall 0.14 to 0.77; Macro-F1
+$+0.081$, $[0.049,0.116]$), at the cost of negative and positive recall;
+on a 22,500-review external Yandex test the change was small ($+0.004$).
+Appendix~\ref{app:sensitivity} gives both analyses. The effect on a
+fine-tuned Transformer is measured on the fresh test under RQ3.
+
+\subsection{RQ2. Entity Recurrence Behind a Clean Text Split}
 
 Both versions satisfy the three reported cross-partition checks
 (Table~\ref{tab:split_audit}). Duplicate counts are excess rows in the
@@ -709,12 +636,6 @@ test. RuReviews has zero neutral reviews in the original test and
 partitions would mix the effect of changing the training corpus with
 changes in the test examples and class support.
 
-The v2 product-held-out split contains 20,987 training, 2,580 validation
-and 3,433 test records drawn from 11,131 components. Product or hotel
-identifiers, normalized texts and components have zero overlap across
-all three partition pairs. The test contains 618 negative, 268 neutral
-and 2,547 positive labels, and 818 MAiDE-up records (422 human-authored,
-396 AI-generated).
 
 Table~\ref{tab:seen-unseen} shows whether recurrence affected the
 historical scores. For sentiment, all three systems score higher on seen
@@ -736,7 +657,7 @@ seen in training and 0.648 on the 40 test reviews of 34 unseen hotels
 zero, but they rest on the same 40 reviews.
 
 A seen-minus-unseen gap alone does not show that a model profits from
-familiar entities. Table~\ref{tab:seen-unseen-controls} adds the control
+familiar entities. Table~\ref{tab:seen-unseen-controls} (Appendix~\ref{app:controls}) adds the control
 systems, including three that were never trained on the corpus. The
 zero-shot language model shows a pooled sentiment gap of $+0.075$
 ($[0.032,0.116]$), larger than that of any trained system, and a
@@ -755,7 +676,7 @@ to a genuine dependence of the lexical model on familiar hotels. The
 TF--IDF provenance gap ($+0.265$) exceeds that of both zero-shot
 detectors, and on the fresh test, where every hotel is new, TF--IDF
 provenance fell from 0.90 to 0.75 while the Transformer and probe
-systems stayed above 0.91 (Table~\ref{tab:fresh-controls}). On MAiDE-up
+systems stayed above 0.91 (Table~\ref{tab:fresh-controls}, Appendix~\ref{app:controls}). On MAiDE-up
 sentiment, the TF--IDF gap of $+0.156$ is also larger than the zero-shot
 gap ($+0.028$, $[-0.039,0.125]$), although character TF--IDF and the e5
 probe show smaller gaps whose intervals barely exclude zero.
@@ -788,205 +709,18 @@ MAiDE-up & 660 / 40 & \makecell{$+0.265$\\$[0.105,0.431]$} & \makecell{$+0.035$\
 \end{tabular}
 \end{table}
 
-\begin{table}[!htbp]
-\centering
-\small
-\caption{Seen-minus-unseen Macro-F1 on the historical v1 test for the
-control systems, using the strata of Table~\ref{tab:seen-unseen}. The
-repaired-configuration XLM-R, mBERT and mDeBERTa entries average three
-seeds. ``ZS'' marks systems without corpus training. Brackets give 95\%
-entity-cluster bootstrap intervals.}
-\label{tab:seen-unseen-controls}
-\begin{tabular}{@{}lcccc@{}}
-\toprule
-& \multicolumn{3}{c}{Sentiment} & Provenance \\
-\cmidrule(lr){2-4}\cmidrule(lr){5-5}
-System & \makecell{Pooled\\(product)} & \makecell{MAiDE-up\\(hotel)} & \makecell{Perekrestok\\(user)} & \makecell{MAiDE-up\\(hotel)} \\
-\midrule
-XLM-R (repair config.) & \makecell{$+0.059$\\$[0.009,0.108]$} & \makecell{$+0.016$\\$[-0.032,0.090]$} & \makecell{$+0.178$\\$[0.105,0.261]$} & \makecell{$+0.040$\\$[-0.032,0.136]$} \\
-mBERT & \makecell{$+0.059$\\$[0.011,0.112]$} & \makecell{$-0.016$\\$[-0.055,0.058]$} & \makecell{$+0.128$\\$[0.033,0.238]$} & \makecell{$+0.049$\\$[-0.023,0.146]$} \\
-mDeBERTa-v3 & \makecell{$+0.056$\\$[0.007,0.105]$} & \makecell{$+0.020$\\$[-0.032,0.111]$} & \makecell{$+0.081$\\$[-0.071,0.214]$} & \makecell{$+0.035$\\$[-0.029,0.118]$} \\
-Character TF--IDF & \makecell{$+0.054$\\$[0.002,0.107]$} & \makecell{$+0.102$\\$[0.002,0.227]$} & \makecell{$+0.124$\\$[-0.013,0.249]$} & \makecell{$+0.052$\\$[-0.041,0.176]$} \\
-e5 probe & \makecell{$+0.064$\\$[0.011,0.118]$} & \makecell{$+0.089$\\$[0.003,0.205]$} & \makecell{$+0.161$\\$[0.077,0.251]$} & \makecell{$+0.013$\\$[-0.061,0.111]$} \\
-BGE-M3 probe & \makecell{$+0.042$\\$[-0.008,0.097]$} & \makecell{$-0.033$\\$[-0.068,0.034]$} & \makecell{$+0.207$\\$[0.120,0.293]$} & \makecell{$+0.011$\\$[-0.064,0.109]$} \\
-\addlinespace
-Qwen2.5-7B (ZS) & \makecell{$+0.075$\\$[0.032,0.116]$} & \makecell{$+0.028$\\$[-0.039,0.125]$} & \makecell{$+0.096$\\$[0.029,0.162]$} & \textemdash \\
-Fast-DetectGPT (ZS) & \textemdash & \textemdash & \textemdash & \makecell{$+0.157$\\$[0.004,0.325]$} \\
-Binoculars (ZS) & \textemdash & \textemdash & \textemdash & \makecell{$+0.071$\\$[-0.072,0.230]$} \\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection{RQ3. Model Conclusions on a Fresh Entity-Disjoint Test}\label{sec:fresh-results}
 
-\subsection{RQ3a. Historical Performance on the v1 Split}
+On the historical v1 test, both XLM-RoBERTa configurations exceeded
+TF--IDF (the multitask model by $+0.055$ on sentiment and $+0.053$ on
+provenance, Holm-adjusted $p=0.002$), and the multitask and single-task
+configurations did not differ reliably (Appendix~\ref{app:historical}).
+Given RQ2, these comparisons describe held-out texts about largely
+familiar entities. The fresh test asks which of them hold when products,
+hotels and users are new and the compared arms are trained under
+matched conditions.
 
-Table~\ref{tab:main_metrics} summarizes the saved v1 evaluation. The
-test sentiment distribution was 710 negative, 204 neutral, and 2,098
-positive examples. The provenance test consisted of 350 human-authored
-and 350 AI-generated MAiDE-up hotel reviews. Both Transformer
-configurations have higher observed Macro-F1 than TF--IDF in each task.
-Multitask XLM-R has slightly lower means than the single-task
-configurations.
-
-\begin{table}[!htbp]
-\centering
-\small
-\caption{Historical v1 test metrics. XLM-R entries report means and
-sample standard deviations over five training seeds. The classical
-baseline is deterministic in this protocol.}
-\label{tab:main_metrics}
-\begin{tabular}{@{}llcc@{}}
-\toprule
-Model & Task & Macro-F1 & Accuracy \\
-\midrule
-TF--IDF + logistic regression & Sentiment & 0.7161 & 0.8320 \\
-Single-task XLM-R & Sentiment & $0.7721 \pm 0.0087$ & $0.8958 \pm 0.0038$ \\
-Multitask XLM-R & Sentiment & $0.7709 \pm 0.0087$ & $0.8950 \pm 0.0047$ \\
-\addlinespace
-TF--IDF + logistic regression & Provenance & 0.8998 & 0.9000 \\
-Single-task XLM-R & Provenance & $0.9571 \pm 0.0088$ & $0.9571 \pm 0.0087$ \\
-Multitask XLM-R & Provenance & $0.9526 \pm 0.0094$ & $0.9526 \pm 0.0094$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The paired comparisons use the same test reviews for both predictions
-(Fig.~\ref{fig:historical-deltas} and Table~\ref{tab:paired_comparisons}).
-Both intervals for the TF--IDF
-comparison lie above zero. Both intervals for the single-task comparison
-span zero. The observed F1 differences give inconclusive evidence about
-a difference between the two Transformer configurations, with no
-prespecified margin for an equivalence or non-inferiority claim.
-
-\begin{figure}[!htbp]
-\centering
-\begin{tikzpicture}
-\begin{axis}[
-    width=0.82\linewidth, height=5.15cm,
-    xmin=-0.020, xmax=0.082, ymin=0.5, ymax=4.5,
-    xtick={-0.02,0,0.02,0.04,0.06,0.08}, scaled x ticks=false,
-    ytick={1,2,3,4},
-    yticklabels={Provenance / TF--IDF,Provenance / single-task,
-                Sentiment / TF--IDF,Sentiment / single-task},
-    xlabel={Macro-F1 difference (multitask minus comparator)},
-    xmajorgrids, grid style={gray!20},
-    axis line style={gray!65}, tick style={gray!65},
-    tick label style={font=\small}, label style={font=\small},
-    xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
-]
-\draw[densely dashed, gray!85] (axis cs:0,0.5) -- (axis cs:0,4.5);
-\draw[auditteal,very thick] (axis cs:0.0305,1) -- (axis cs:0.0749,1);
-\draw[auditgray,very thick] (axis cs:-0.0109,2) -- (axis cs:0.0020,2);
-\draw[auditteal,very thick] (axis cs:0.0337,3) -- (axis cs:0.0732,3);
-\draw[auditgray,very thick] (axis cs:-0.0105,4) -- (axis cs:0.0081,4);
-\addplot[only marks,mark=*,mark size=2pt,auditblue] coordinates
-    {(0.0528,1) (-0.0046,2) (0.0548,3) (-0.0013,4)};
-\end{axis}
-\end{tikzpicture}
-\caption{Historical paired Macro-F1 differences and 95\% example-level
-bootstrap intervals on the original split. The dashed line marks zero.}
-\label{fig:historical-deltas}
-\end{figure}
-
-\begin{table}[!htbp]
-\centering
-\small
-\caption{Paired differences in historical v1 Macro-F1. Differences are
-multitask minus comparator. Intervals use 2,000 example-level bootstrap
-resamples and condition on the fitted models. The unadjusted $p$ values
-come from 2,000 approximate-randomization iterations. The final column
-applies Holm correction across the four displayed comparisons.}
-\label{tab:paired_comparisons}
-\begin{tabular}{@{}llrccc@{}}
-\toprule
-Task & Comparator & $\Delta$ & 95\% CI & $p$ & Holm $p$ \\
-\midrule
-Sentiment & Single-task & $-0.0013$ & $[-0.0105,~0.0081]$ & 0.8016 & 0.8016 \\
-Sentiment & TF--IDF & $+0.0548$ & $[0.0337,~0.0732]$ & 0.0005 & 0.0020 \\
-Provenance & Single-task & $-0.0046$ & $[-0.0109,~0.0020]$ & 0.1829 & 0.3658 \\
-Provenance & TF--IDF & $+0.0528$ & $[0.0305,~0.0749]$ & 0.0005 & 0.0020 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Multitask neutral F1 was $0.5041 \pm 0.0205$, compared with 0.8630 for
-negative and 0.9456 for positive. For seed 42, 112 of the 204 neutral
-test reviews were classified correctly, 61 as positive and 31 as
-negative. These counts quantify the errors without identifying their
-linguistic causes. On the RuReviews slice, the neutral class had zero
-support, which caps the reported three-class Macro-F1 at $2/3$ under the
-fixed-label scoring rule. This slice cannot quantify neutral-class
-performance on RuReviews. In the same seed's provenance confusion
-matrix, 31 of 350 human-authored texts were labelled AI-generated and
-13 of 350 AI-generated texts were labelled human-authored.
-
-\subsection{RQ3b. Sensitivity to Replacing the Training Snapshot}
-\label{sec:sensitivity-results}
-
-On the 900-review common test, the TF--IDF pipeline fitted to v2
-reaches Macro-F1 0.6658, compared with 0.5844 for v1
-(Table~\ref{tab:repair-performance}). The paired difference is
-$+0.0814$ with a 95\% interval of $[0.0485,0.1159]$. Neutral recall
-rises by 0.6233 ($[0.5733,0.6767]$), and neutral F1 rises by 0.3751.
-
-\begin{table}[!htbp]
-\centering
-\small
-\caption{TF--IDF sentiment performance on the shared, balanced
-RuReviews test (300 texts per class). Differences are v2 minus v1,
-computed before rounding.}
-\label{tab:repair-performance}
-\begin{tabular}{@{}lrrrc@{}}
-\toprule
-Metric & v1 & v2 & Difference & Paired 95\% interval \\
-\midrule
-Macro-F1 & 0.5844 & 0.6658 & $+0.0814$ & $[0.0485,~0.1159]$ \\
-Neutral recall & 0.1433 & 0.7667 & $+0.6233$ & $[0.5733,~0.6767]$ \\
-Neutral F1 & 0.2318 & 0.6069 & $+0.3751$ & \textemdash \\
-Negative recall & 0.8800 & 0.5267 & $-0.3533$ & \textemdash \\
-Positive recall & 0.9233 & 0.6833 & $-0.2400$ & \textemdash \\
-Accuracy & 0.6489 & 0.6589 & $+0.0100$ & \textemdash \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The improvement is uneven across classes. The model trained on v2
-predicts neutral on 458 of 900 reviews, up from 71 for v1. It correctly
-classifies 230 of 300 neutral texts, up from 43. At the same time, it
-classifies 137 negative and 91 positive texts as neutral, up from 20 and
-8. The shift increases neutral recall while reducing its precision from
-0.6056 to 0.5022 and reducing recall for both other classes. Accuracy
-increases by 0.0100. The larger Macro-F1 change reflects the
-redistribution of errors among classes.
-
-\subsection{External Transfer of the Corpus Comparison}
-
-Table~\ref{tab:external} compares the two fitted pipelines on the
-external test. On Yandex, the paired Macro-F1 difference is small
-($+0.0043$); the lower bound of its $95\%$ interval rounds to zero, so the
-evidence for a change is weak. A second test from KazSAnDRA Market
-marketplace reviews \citep{kazsandra} was uninformative for these
-pipelines: 69\% of its texts contain no term of either TF--IDF
-vocabulary, so both score about 0.33, close to a constant prediction
-(frozen e5 and BGE-M3 probes reach 0.54 and 0.51).
-
-\begin{table}[!htbp]
-\centering
-\small
-\caption{TF--IDF sentiment Macro-F1 on the 22,500-review Yandex Geo
-test. The difference is v2 minus v1, with a paired class-stratified
-bootstrap interval conditional on the fitted models.}
-\label{tab:external}
-\begin{tabular}{@{}lrrrc@{}}
-\toprule
-Test & Rows & v1 & v2 & Difference (95\% CI) \\
-\midrule
-Yandex Geo & 22,500 & 0.6461 & 0.6504 & $+0.0043$ $[0.0000,0.0081]$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Fresh Entity-Disjoint Test}\label{sec:fresh-results}
-
+\paragraph{Effect of the repair.}
 Table~\ref{tab:fresh-repair} reports the repair comparison. With the
 training configuration, seeds and test held fixed, replacing v1 by v2
 raised XLM-RoBERTa Macro-F1 on the fresh RuReviews component by 0.154
@@ -1031,6 +765,24 @@ MAiDE-up provenance & 163 & 0.748 & 0.748 & 0.934 & 0.938 & $+0.004$ [$-0.010$, 
 \end{tabular}
 \end{table}
 
+\paragraph{Lead over the lexical baseline.}
+The fresh test changes the comparison with TF--IDF. On the 2,700
+e-commerce reviews, the historical XLM-R checkpoints did not outperform
+the historical TF--IDF pipeline (difference $-0.006$, $[-0.021,0.010]$),
+and neither did the retrained v1 arm against TF--IDF fitted on the same
+snapshot ($+0.011$, $[-0.005,0.028]$). Training on the repaired corpus
+restored a lead ($+0.042$, $[0.026,0.058]$), as did mDeBERTa trained on
+v1 ($+0.029$, $[0.012,0.046]$). On hotel provenance the historical
+multitask model kept a large lead ($+0.197$, $[0.132,0.263]$): its
+fresh-test score of 0.944 is close to its v1-test score of 0.953,
+whereas TF--IDF fell from 0.90 to 0.75, in line with the
+seen-versus-unseen pattern in Table~\ref{tab:seen-unseen}. Every
+fine-tuned arm exceeded TF--IDF on provenance by 0.18--0.19 (lower
+bounds at least 0.11). These intervals change by at most 0.006 when seed
+pairs are also resampled. The provenance result rests on 163 reviews
+from 80 hotels.
+
+\paragraph{Multitask versus single-task training (secondary).}
 Table~\ref{tab:fresh-arch} reports the architecture comparison. In the
 matched design, multitask XLM-RoBERTa exceeded the single-task arm by
 0.014 on MAiDE-up provenance ($[0.002,0.030]$) and by 0.004 on binary
@@ -1040,14 +792,7 @@ resampling the provenance interval widens to $[-0.013,0.043]$. The
 historical checkpoints, whose arms differ in heads, sampling and
 checkpoint selection, give a small difference on provenance ($+0.007$)
 and a larger one of opposite sign on sentiment ($-0.021$,
-$[-0.058,0.014]$), again with intervals including zero. On the 2,700 e-commerce reviews, the
-historical XLM-R models did not outperform the historical TF--IDF
-pipeline (difference $-0.006$, $[-0.021,0.010]$), although they did on
-the v1 test (Table~\ref{tab:main_metrics}). On hotel provenance the
-historical multitask model kept a large lead over TF--IDF ($+0.197$,
-$[0.132,0.263]$): its fresh-test score of 0.944 is close to its v1-test
-score of 0.953, whereas TF--IDF fell from 0.90 to 0.75. This matches the
-seen-versus-unseen pattern in Table~\ref{tab:seen-unseen}.
+$[-0.058,0.014]$), again with intervals including zero.
 
 \begin{table}[!htbp]
 \centering
@@ -1071,120 +816,68 @@ MAiDE-up provenance & 0.944 & 0.937 & 0.942 & 0.928 & $+0.014$ [$0.002$, $0.030$
 \end{tabular}
 \end{table}
 
-\subsection{Control Systems on the Fresh Test}\label{sec:controls-results}
 
-Table~\ref{tab:fresh-controls} scores the control systems on the fresh
-test. Against word TF--IDF fitted on the same snapshot, the retrained
-v1 XLM-RoBERTa arm was not better on pooled e-commerce sentiment
-($+0.011$, $[-0.005,0.028]$), as with the historical checkpoints, but
-the v2 arm was ($+0.042$, $[0.026,0.058]$), and so was mDeBERTa trained
-on v1 ($+0.029$, $[0.012,0.046]$). On hotel provenance every fine-tuned
-arm exceeded TF--IDF by 0.18--0.19 (lower bounds at least 0.11). These
-intervals change by at most 0.006 when seed pairs are also resampled.
-Changing the encoder moves e-commerce sentiment in both
-directions: relative to the v1 XLM-RoBERTa arm, mBERT was lower by
-0.031 ($[-0.043,-0.020]$) and mDeBERTa higher by 0.018
-($[0.007,0.030]$), mostly on Perekrestok ($+0.029$, $[0.011,0.048]$).
-Both e-commerce differences keep intervals excluding zero when seed
-pairs are also resampled ($[-0.046,-0.018]$ and $[0.003,0.035]$). Neither
-encoder differed from XLM-RoBERTa on the MAiDE-up views (all intervals
-include zero). Frozen embeddings with a linear classifier came
-close to fine-tuning: the BGE-M3 probe reached 0.651 on pooled
-e-commerce sentiment ($+0.017$, $[0.001,0.032]$) and 0.914 on provenance
-($-0.020$, $[-0.060,0.014]$). The probes were weaker on Perekrestok and
-stronger on RuReviews and Wildberries, so the pooled ranking of fine-tuned
-and frozen encoders depends on the source mix. Character TF--IDF did not
-differ from word TF--IDF on e-commerce sentiment ($-0.006$,
-$[-0.021,0.009]$) but scored 0.136 higher on hotel provenance
-($[0.072,0.201]$), which suggests that the word-level lexical model was
-limited by its vocabulary on the unseen, mostly Chinese and Turkish
-hotel reviews.
-
-\begin{table}[!htbp]
-\centering
-\small
-\caption{Macro-F1 of control systems on the fresh test. All trained
-systems use the v1 training partition. Fine-tuned entries average seeds
-11, 21 and 42; the other systems are deterministic. ``ZS'' marks systems
-with no training on this corpus (the detectors fit only a threshold on
-v1 validation). E-commerce is pooled over 2,700 reviews.}
-\label{tab:fresh-controls}
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
-& \multicolumn{4}{c}{Sentiment, three-class} & \multicolumn{2}{c}{MAiDE-up} \\
-\cmidrule(lr){2-5}\cmidrule(lr){6-7}
-System & Perek. & Wildb. & RuRev. & E-com. & Sentiment & Provenance \\
-\midrule
-Word TF--IDF & 0.599 & 0.657 & 0.586 & 0.623 & 0.578 & 0.748 \\
-Character TF--IDF & 0.582 & 0.644 & 0.600 & 0.617 & 0.646 & 0.883 \\
-e5 probe (frozen) & 0.562 & 0.674 & 0.649 & 0.637 & 0.853 & 0.926 \\
-BGE-M3 probe (frozen) & 0.577 & 0.685 & 0.660 & 0.651 & 0.878 & 0.914 \\
-\addlinespace
-XLM-RoBERTa & 0.641 & 0.653 & 0.583 & 0.634 & 0.883 & 0.934 \\
-mBERT & 0.603 & 0.617 & 0.573 & 0.603 & 0.899 & 0.938 \\
-mDeBERTa-v3 & 0.670 & 0.671 & 0.600 & 0.652 & 0.893 & 0.924 \\
-\addlinespace
-Qwen2.5-7B (ZS) & 0.600 & 0.571 & 0.552 & 0.578 & 0.847 & \textemdash \\
-Fast-DetectGPT (ZS) & \textemdash & \textemdash & \textemdash & \textemdash & \textemdash & 0.548 \\
-Binoculars (ZS) & \textemdash & \textemdash & \textemdash & \textemdash & \textemdash & 0.563 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The zero-shot systems give two further results. The zero-shot detectors
-separated human-authored from AI-generated hotel reviews only weakly:
-AUROC was 0.71 (Fast-DetectGPT) and 0.76 (Binoculars) on the v1 test and
-0.62 and 0.68 on the fresh test, and their fresh-test Macro-F1 of 0.55
-and 0.56 was about 0.37--0.39 below that of XLM-RoBERTa, whereas every
-fine-tuned encoder and embedding probe reached at least 0.91. The supervised provenance scores therefore rest on
-regularities specific to how MAiDE-up generated and collected its
-reviews, which a general-purpose detector does not capture; whether
-they transfer to other generators remains untested. The zero-shot
-language model scored 0.056 below XLM-RoBERTa on pooled e-commerce
-sentiment ($[-0.078,-0.035]$). Its recall was 0.98 for negative and 0.79
-for positive labels but 0.08 for neutral: it assigned most
-rating-derived neutral reviews to a polar class. Because the rating
-mapping defines neutral as a three-star rating rather than as neutral
-text, this pattern is consistent with the label-definition caveat of
-Section~\ref{sec:corpus}; independent annotation of the neutral class
-would be needed to tell which reading is right.
+\paragraph{Control systems.}
+Changing the encoder moved pooled e-commerce Macro-F1 by at most about
+0.03 (mBERT $-0.031$, mDeBERTa $+0.018$ relative to XLM-RoBERTa) and left
+the MAiDE-up views unchanged. Word and character TF--IDF reproduced the
+direction of the RuReviews gain (0.082 and 0.079), and frozen e5 and
+BGE-M3 probes came within about 0.02 of fine-tuning on pooled e-commerce
+sentiment and on provenance. The zero-shot detectors reached a Macro-F1
+of only 0.55--0.56 on fresh hotel provenance (AUROC 0.62--0.68), and the
+zero-shot language model recalled 0.08 of the rating-derived neutral
+reviews. Appendix~\ref{app:controls} gives the full table and paired
+comparisons.
 
 \section{Discussion}\label{sec:discussion}
 
-Table~\ref{tab:audit-protocol} collects the checks used in this study as
-a protocol that can be applied to other multi-source corpora. Each row
-states what the check found here and how the finding changes the
-interpretation of a score. Source-level class counts caught a parser
-defect that corpus size alone would miss. Entity counts qualified an
-apparently clean text split, and scoring seen and unseen entities
-separately showed where that recurrence matters.
+The audit changed what the ReviewGuard scores can be taken to show, at
+three points. First, per-source label counts found a defect that the
+constant corpus size hid: RuReviews had 2 neutral reviews instead of
+about a thousand, so its historical test slice contained no neutral
+reviews, and the repair raised XLM-RoBERTa Macro-F1 on unseen RuReviews
+texts by 0.154. Second, entity identifiers showed that a split clean at
+the text level still placed 64.7\% of test records next to products and
+hotels seen in training; seen-versus-unseen scoring with an untrained
+control showed that this mostly changes what the test samples rather
+than what the models memorized, except for the lexical model on hotel
+reviews. Third, a test frozen before training and disjoint in entities
+showed which model comparisons depend on that sample: the Transformer
+lead over TF--IDF on e-commerce sentiment vanished for the original
+corpus and returned only after the repair, while the provenance lead and
+the absence of a reliable multitask advantage held.
+Table~\ref{tab:audit-protocol} turns these checks into a protocol for
+other multi-source corpora with partial labels. For each check it lists
+the minimum input, the defect it detects and the decision it changes,
+with the ReviewGuard finding as an example.
 
 \begin{table}[!htbp]
 \centering
-\small
-\caption{Audit checks, what they found in ReviewGuard, and their
-consequence for interpretation.}
+\footnotesize
+\renewcommand{\arraystretch}{1.12}
+\caption{Audit protocol for multi-source corpora with partial labels.
+Each check lists its minimum input (in italics), the defect it detects,
+the decision it changes and what it found in ReviewGuard.}
 \label{tab:audit-protocol}
-\begin{tabularx}{\linewidth}{@{}L{0.25\linewidth}L{0.31\linewidth}Y@{}}
+\begin{tabularx}{\linewidth}{@{}L{0.22\linewidth}L{0.22\linewidth}L{0.23\linewidth}Y@{}}
 \toprule
-Check & Finding in ReviewGuard & Consequence \\
+Check (\emph{minimum input}) & Defect detected & Decision it changes & Finding in ReviewGuard \\
 \midrule
-Class support per source across snapshots & RuReviews neutral 2 $\rightarrow$ 1,004 at a fixed 3,000-record quota & Equal corpus size does not imply equal label support \\
-Record-level join of snapshots & 27,000 records identical by ID and payload & The change is confined to one source \\
-Metadata field consistency & \texttt{authenticity\_subtype} is \texttt{ai\_generated} on all 7,000 hotel records & Metadata defect; the classifier target is unaffected \\
-Text overlap across partitions (ID, exact, normalized) & Zero in both snapshots & Texts are held out \\
-Entity identifiers shared by train and test & 1,438 product/hotel and 187 user IDs; 64.7\% of test records have a seen product/hotel & The test measures performance on largely familiar entities \\
-Seen-versus-unseen scoring & XLM-R within-source differences near zero; TF--IDF $+0.265$ (provenance) and $+0.156$ (sentiment) on seen hotels & Recurrence matters most for the lexical model on hotel reviews \\
-Zero-shot control in seen-versus-unseen scoring & Untrained Qwen2.5-7B gap $+0.075$ pooled and $+0.096$ by user; Fast-DetectGPT $+0.157$ on hotels & Gaps of trained models are confounded with stratum difficulty; memorization needs a gap beyond the control \\
-Partition stability after regeneration & 5,239 unchanged records move partition & Scores on the two splits are not comparable \\
-Vocabulary coverage on external tests & 69\% of KazSAnDRA texts have no TF--IDF feature & That external score is largely uninformative \\
-Fresh entity-disjoint test frozen before training & v1-trained XLM-R ties TF--IDF on fresh e-commerce sentiment ($+0.011$), v2-trained leads by $0.042$; provenance 0.93--0.94 on unseen hotels; repair $+0.154$ on RuReviews; $-0.025$ on Perekrestok, not robust to seed resampling & Within-split rankings and source-level repair effects need an unseen test to be confirmed \\
-Encoder and model-family controls & mBERT $-0.031$, mDeBERTa $+0.018$ on fresh e-commerce; frozen probes within 0.02 of fine-tuning on pooled e-commerce and provenance; repair gain replicated by word and character TF--IDF & Conclusions do not hinge on one encoder; small encoder gaps are not findings about the corpus \\
-Zero-shot reference systems & Detectors reach AUROC 0.62--0.68 on fresh hotel provenance; zero-shot LLM neutral recall 0.08 & Supervised provenance scores reflect dataset-specific cues; rating-derived neutral labels need independent annotation \\
-Run validity on a shared accelerator & One run trained while the GPU was shared showed abnormal loss and was retrained alone; encoders match CPU within $4.1\times10^{-5}$ & Check training curves and device exclusivity before scoring; report set-aside runs \\
+Class support per source across versions (\emph{label counts per source and version}) & Parsing or mapping errors that remove a class without changing corpus size & Which results on the old version must be recomputed; whether a per-class metric is defined for a source & RuReviews neutral 2 $\rightarrow$ 1,004 at a fixed 3,000-record quota \\
+Record-level join of versions (\emph{stable source-scoped IDs and parsed payloads}) & Unintended changes outside the repaired source & Whether a repair can be treated as local to one source & 27,000 records identical by ID and payload \\
+Metadata consistency (\emph{auxiliary fields next to target fields}) & Fields that contradict the target & Whether a field may serve as a target or filter & \texttt{authenticity\_subtype} is \texttt{ai\_generated} on all 7,000 hotel records; target unaffected \\
+Text overlap across partitions (\emph{raw and normalized texts per partition}) & Exact and normalized repeats between training and test & Whether the split must be regrouped before scoring & Zero in both versions \\
+Entity overlap between training and test (\emph{product, hotel and user IDs}) & Entity dependence hidden by a text-clean split & Whether the test supports claims about unseen entities & 1,438 product/hotel and 187 user IDs shared; 64.7\% of test records have a seen product/hotel \\
+Seen-versus-unseen scoring with an untrained control (\emph{entity IDs, predictions, one system without corpus training}) & Gaps due to stratum difficulty mistaken for memorization & Whether a seen--unseen gap is attributed to the model & Untrained LLM gap $+0.075$ pooled, larger than XLM-R; TF--IDF $+0.265$ on seen hotels, above both zero-shot detectors \\
+Partition stability after regeneration (\emph{split assignments for both versions}) & Test membership that changes with the corpus & Whether scores on two splits may be subtracted & 5,239 unchanged records moved partition \\
+Vocabulary coverage on external tests (\emph{model vocabulary, test texts}) & Tests on which a model receives no features & Whether an external score is informative & 69\% of KazSAnDRA texts have no TF--IDF feature \\
+Fresh entity-disjoint test frozen before training (\emph{unused source pools with entity IDs; a digest-stamped manifest}) & Rankings that depend on familiar entities or earlier exposure & Which within-split comparisons are reported as confirmed & v1-trained XLM-R ties TF--IDF on e-commerce ($+0.011$), v2-trained leads by 0.042; repair $+0.154$ on RuReviews; provenance 0.93--0.94 on 80 unseen hotels \\
+Encoder and zero-shot controls (\emph{one other encoder, one system without corpus training}) & Conclusions tied to one model & Whether a difference is a finding about the corpus or about the encoder & Encoders shift e-commerce by at most 0.03; zero-shot detectors reach 0.55--0.56 Macro-F1 on provenance \\
+Run validity on a shared accelerator (\emph{training curves, device log, a CPU reference pass}) & Runs corrupted by device contention & Whether a run is scored or retrained & One run set aside and retrained; encoders match CPU within $4.1\times10^{-5}$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
 
 The shared-test diagnostic keeps the training procedure and evaluation
 set fixed while changing the corpus version. This comparison includes
@@ -1254,7 +947,7 @@ generators requires a test designed for that condition.
 The v1 test was fixed across seeds, and the paired intervals resample
 reviews rather than entities. These results therefore omit uncertainty
 from selecting a different set of products, hotels, or users. The v2
-product-held-out partition excludes RuReviews because product IDs are
+product-held-out partition (Appendix~\ref{app:product}) excludes RuReviews because product IDs are
 absent. It was generated after the exploratory pilot
 (Appendix~\ref{sec:v2-pilot-method}), which trained on the ordinary
 text-grouped v2 split. Matching source-scoped record IDs shows that
@@ -1322,34 +1015,24 @@ measurements.
 
 \section{Conclusion}\label{sec:conclusion}
 
-Auditing two equally sized corpus versions revealed a large change in class
-support within one source. Correcting RuReviews normalization increased
-the number of neutral examples in its sampled portion from 2 to 1,004,
-while the 27,000 records from the other three sources matched across
-versions. Grouping by normalized text eliminated observable text overlap
-between partitions. Repeated product, hotel and user IDs limit the
-original test to a within-corpus assessment.
-
-Refitting TF--IDF on the repaired snapshot recovered neutral RuReviews
-reviews at the cost of negative and positive recall. In the historical evaluation,
-both Transformer configurations exceeded TF--IDF, and the paired
-intervals for single-task versus multitask differences included zero.
-On a fresh test whose products, hotels and users were absent from all
-earlier corpora, the same repair raised paired three-seed XLM-RoBERTa
-Macro-F1 on RuReviews by 0.154 but lowered it on Perekrestok by 0.025,
-a loss that was not robust once seed variation was included, and a matched multitask design gave no reliable advantage over
-single-task training. The fresh test also removed the within-split lead of v1-trained XLM-R
-over TF--IDF on e-commerce sentiment (the repaired corpus restored a
-0.042 lead), while the provenance lead on
-unseen hotels remained in a small sample of 80 hotels. Other encoders, frozen probes and zero-shot
-systems did not change the repair and architecture conclusions,
-although mDeBERTa scored 0.018 above XLM-R on e-commerce. A zero-shot control showed
-that most seen-versus-unseen gaps reflect stratum difficulty rather
-than memorization, and zero-shot detectors were far weaker than
-supervised models on hotel provenance. The general lesson is procedural:
-per-source class counts, entity-level overlap, a test frozen before
-training and a control without training each changed what the scores
-could be taken to show.
+The audit of ReviewGuard yields three conclusions. First, checking class
+support per source revealed a defect invisible in corpus size: the
+parser had left RuReviews with 2 neutral reviews in its 3,000-record
+quota, the repaired version has 1,004, and the other 27,000 records are
+unchanged. Second, checking entity identifiers clarified what the
+historical test measures. It held out texts but not the products, hotels
+and users behind them, and an untrained control showed that the
+resulting seen-versus-unseen gaps mostly reflect differences in
+difficulty, except for the lexical model on hotel reviews. Third, a
+fresh entity-disjoint test frozen before training showed which model
+comparisons depend on the sample: the repair raised XLM-RoBERTa
+Macro-F1 on unseen RuReviews texts by 0.154, the lead over TF--IDF on
+e-commerce sentiment held only for the repaired corpus, the provenance
+lead held on 80 unseen hotels, and matched multitask training gave no
+reliable advantage. For other multi-source corpora with partial labels,
+the practical lesson is to count labels per source and version, record
+entity identifiers, and freeze a test whose entities are new before
+training the models it will compare.
 
 \section*{Data Availability and Reproducibility}
 
@@ -1471,6 +1154,389 @@ manuscript, interpretation and disclosures.
 
 \clearpage
 \appendix
+
+\section{Historical Comparison on the v1 Split}\label{app:historical}
+
+Table~\ref{tab:main_metrics} summarizes the saved v1 evaluation. The
+test sentiment distribution was 710 negative, 204 neutral, and 2,098
+positive examples. The provenance test consisted of 350 human-authored
+and 350 AI-generated MAiDE-up hotel reviews. Both Transformer
+configurations have higher observed Macro-F1 than TF--IDF in each task.
+Multitask XLM-R has slightly lower means than the single-task
+configurations.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Historical v1 test metrics. XLM-R entries report means and
+sample standard deviations over five training seeds. The classical
+baseline is deterministic in this protocol.}
+\label{tab:main_metrics}
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Model & Task & Macro-F1 & Accuracy \\
+\midrule
+TF--IDF + logistic regression & Sentiment & 0.7161 & 0.8320 \\
+Single-task XLM-R & Sentiment & $0.7721 \pm 0.0087$ & $0.8958 \pm 0.0038$ \\
+Multitask XLM-R & Sentiment & $0.7709 \pm 0.0087$ & $0.8950 \pm 0.0047$ \\
+\addlinespace
+TF--IDF + logistic regression & Provenance & 0.8998 & 0.9000 \\
+Single-task XLM-R & Provenance & $0.9571 \pm 0.0088$ & $0.9571 \pm 0.0087$ \\
+Multitask XLM-R & Provenance & $0.9526 \pm 0.0094$ & $0.9526 \pm 0.0094$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The paired comparisons use the same test reviews for both predictions
+(Fig.~\ref{fig:historical-deltas} and Table~\ref{tab:paired_comparisons}).
+Both intervals for the TF--IDF
+comparison lie above zero. Both intervals for the single-task comparison
+span zero. The observed F1 differences give inconclusive evidence about
+a difference between the two Transformer configurations, with no
+prespecified margin for an equivalence or non-inferiority claim.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.82\linewidth, height=5.15cm,
+    xmin=-0.020, xmax=0.082, ymin=0.5, ymax=4.5,
+    xtick={-0.02,0,0.02,0.04,0.06,0.08}, scaled x ticks=false,
+    ytick={1,2,3,4},
+    yticklabels={Provenance / TF--IDF,Provenance / single-task,
+                Sentiment / TF--IDF,Sentiment / single-task},
+    xlabel={Macro-F1 difference (multitask minus comparator)},
+    xmajorgrids, grid style={gray!20},
+    axis line style={gray!65}, tick style={gray!65},
+    tick label style={font=\small}, label style={font=\small},
+    xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+]
+\draw[densely dashed, gray!85] (axis cs:0,0.5) -- (axis cs:0,4.5);
+\draw[auditteal,very thick] (axis cs:0.0305,1) -- (axis cs:0.0749,1);
+\draw[auditgray,very thick] (axis cs:-0.0109,2) -- (axis cs:0.0020,2);
+\draw[auditteal,very thick] (axis cs:0.0337,3) -- (axis cs:0.0732,3);
+\draw[auditgray,very thick] (axis cs:-0.0105,4) -- (axis cs:0.0081,4);
+\addplot[only marks,mark=*,mark size=2pt,auditblue] coordinates
+    {(0.0528,1) (-0.0046,2) (0.0548,3) (-0.0013,4)};
+\end{axis}
+\end{tikzpicture}
+\caption{Historical paired Macro-F1 differences and 95\% example-level
+bootstrap intervals on the original split. The dashed line marks zero.}
+\label{fig:historical-deltas}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Paired differences in historical v1 Macro-F1. Differences are
+multitask minus comparator. Intervals use 2,000 example-level bootstrap
+resamples and condition on the fitted models. The unadjusted $p$ values
+come from 2,000 approximate-randomization iterations. The final column
+applies Holm correction across the four displayed comparisons.}
+\label{tab:paired_comparisons}
+\begin{tabular}{@{}llrccc@{}}
+\toprule
+Task & Comparator & $\Delta$ & 95\% CI & $p$ & Holm $p$ \\
+\midrule
+Sentiment & Single-task & $-0.0013$ & $[-0.0105,~0.0081]$ & 0.8016 & 0.8016 \\
+Sentiment & TF--IDF & $+0.0548$ & $[0.0337,~0.0732]$ & 0.0005 & 0.0020 \\
+Provenance & Single-task & $-0.0046$ & $[-0.0109,~0.0020]$ & 0.1829 & 0.3658 \\
+Provenance & TF--IDF & $+0.0528$ & $[0.0305,~0.0749]$ & 0.0005 & 0.0020 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Multitask neutral F1 was $0.5041 \pm 0.0205$, compared with 0.8630 for
+negative and 0.9456 for positive. For seed 42, 112 of the 204 neutral
+test reviews were classified correctly, 61 as positive and 31 as
+negative. These counts quantify the errors without identifying their
+linguistic causes. On the RuReviews slice, the neutral class had zero
+support, which caps the reported three-class Macro-F1 at $2/3$ under the
+fixed-label scoring rule. This slice cannot quantify neutral-class
+performance on RuReviews. In the same seed's provenance confusion
+matrix, 31 of 350 human-authored texts were labelled AI-generated and
+13 of 350 AI-generated texts were labelled human-authored.
+
+\section{Shared-Test and External Sensitivity of the Repair}\label{app:sensitivity}
+
+\subsection{Shared-Test Sensitivity Analysis for the Repair}
+\label{sec:repair-evaluation}
+
+The same class-balanced TF--IDF and logistic-regression sentiment
+pipeline is fitted once per 30,000-row snapshot. The vectorizer uses unigrams and
+bigrams with a maximum of 50,000 features. The optimizer has a
+1,000-iteration limit, with random state 42 and one CPU thread.
+Both fits use the same settings. Each pipeline fits its vocabulary
+and classifier to its own training corpus.
+
+We built a single test from the raw RuReviews release and froze its
+membership before either fit. Replaying the legacy parser, we checked
+normalized review text, label and ordinal against all 60,602 stored
+legacy outputs. This maps each legacy record to the physical lines it
+consumed, including lines from neutral reviews absorbed into later
+records. The quoted raw export was parsed separately, and its 89,999
+nonempty records were checked against the corrected export. Using these
+maps, the test candidates were screened against 12 local corpus pools
+covering both training inputs and earlier benchmark and pilot
+material. Raw rows were excluded if their lines intersected selected
+legacy spans or their ordinals occurred in the corrected pools.
+This removed 38,591 raw rows by identity or span.
+
+Next, exact normalized texts found among screened rows or pool inputs
+were excluded and the remaining reviews were grouped by normalized
+text. This step removed 56 groups with conflicting labels and 969
+groups whose entire normalized text occurred as a contiguous
+whitespace-token sequence in a screened text. From the remaining 47,983
+candidates, 300 unique normalized texts per class were sampled with
+seed 42. Targets are the
+source's rating-derived labels. The 900 reviews form a class-balanced
+test from the same raw source release and have no product or reviewer IDs.
+
+Both fitted pipelines are evaluated on those exact reviews with
+Macro-F1 and per-class recall, with neutral F1 as a diagnostic. The
+paired percentile intervals for Macro-F1 and neutral recall use 2,000
+resamples, drawn within each target class. Both pipelines use the same
+indices in each replicate. These intervals condition on the fitted
+pipelines and the balanced class design.
+
+\subsection{External Rating-Based Tests}
+
+The same two TF--IDF training procedures were evaluated on a separately
+published dataset. Yandex Geo Reviews contains Russian reviews of
+organizations \citep{yandexgeo}. The test contains 22,500 texts, 7,500 per
+sentiment class, with one text per source-scoped organization. The test
+preserves the frozen 7,500-review selection, which itself includes the
+original 1,500, and adds 15,000 reviews from previously unselected
+organizations. Ratings 1--2, 3 and 4--5 map to negative, neutral and
+positive. The test was screened against 16 local prior corpus files
+using case-folded, whitespace-normalized text and direct token
+containment, excludes repeated normalized texts and was fixed before the
+present evaluation. Intervals use 2,000 paired, class-stratified
+bootstrap replicates, conditional on the two fitted models and the
+selected class proportions; each record has a distinct organization.
+
+\subsection{Results on the Shared RuReviews Test}
+\label{sec:sensitivity-results}
+
+On the 900-review common test, the TF--IDF pipeline fitted to v2
+reaches Macro-F1 0.6658, compared with 0.5844 for v1
+(Table~\ref{tab:repair-performance}). The paired difference is
+$+0.0814$ with a 95\% interval of $[0.0485,0.1159]$. Neutral recall
+rises by 0.6233 ($[0.5733,0.6767]$), and neutral F1 rises by 0.3751.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{TF--IDF sentiment performance on the shared, balanced
+RuReviews test (300 texts per class). Differences are v2 minus v1,
+computed before rounding.}
+\label{tab:repair-performance}
+\begin{tabular}{@{}lrrrc@{}}
+\toprule
+Metric & v1 & v2 & Difference & Paired 95\% interval \\
+\midrule
+Macro-F1 & 0.5844 & 0.6658 & $+0.0814$ & $[0.0485,~0.1159]$ \\
+Neutral recall & 0.1433 & 0.7667 & $+0.6233$ & $[0.5733,~0.6767]$ \\
+Neutral F1 & 0.2318 & 0.6069 & $+0.3751$ & \textemdash \\
+Negative recall & 0.8800 & 0.5267 & $-0.3533$ & \textemdash \\
+Positive recall & 0.9233 & 0.6833 & $-0.2400$ & \textemdash \\
+Accuracy & 0.6489 & 0.6589 & $+0.0100$ & \textemdash \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The improvement is uneven across classes. The model trained on v2
+predicts neutral on 458 of 900 reviews, up from 71 for v1. It correctly
+classifies 230 of 300 neutral texts, up from 43. At the same time, it
+classifies 137 negative and 91 positive texts as neutral, up from 20 and
+8. The shift increases neutral recall while reducing its precision from
+0.6056 to 0.5022 and reducing recall for both other classes. Accuracy
+increases by 0.0100. The larger Macro-F1 change reflects the
+redistribution of errors among classes.
+
+\subsection{Results on the External Tests}
+
+Table~\ref{tab:external} compares the two fitted pipelines on the
+external test. On Yandex, the paired Macro-F1 difference is small
+($+0.0043$); the lower bound of its $95\%$ interval rounds to zero, so the
+evidence for a change is weak. A second test from KazSAnDRA Market
+marketplace reviews \citep{kazsandra} was uninformative for these
+pipelines: 69\% of its texts contain no term of either TF--IDF
+vocabulary, so both score about 0.33, close to a constant prediction
+(frozen e5 and BGE-M3 probes reach 0.54 and 0.51).
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{TF--IDF sentiment Macro-F1 on the 22,500-review Yandex Geo
+test. The difference is v2 minus v1, with a paired class-stratified
+bootstrap interval conditional on the fitted models.}
+\label{tab:external}
+\begin{tabular}{@{}lrrrc@{}}
+\toprule
+Test & Rows & v1 & v2 & Difference (95\% CI) \\
+\midrule
+Yandex Geo & 22,500 & 0.6461 & 0.6504 & $+0.0043$ $[0.0000,0.0081]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Control Systems}\label{app:controls}
+
+Unless stated otherwise, each control system is trained on the
+seed-42 v1 training partition, tuned only on its validation partition
+and scored on the fresh test and, for the seen-versus-unseen analysis,
+on the v1 test.
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \emph{Character TF--IDF}: character $n$-grams of length 2--5 within
+word boundaries (at most 200,000 features, minimum document frequency 2,
+sublinear term frequency) with class-balanced logistic regression,
+fitted to v1 and, as a third repair comparison, to v2.
+\item \emph{Frozen embedding probes}: multilingual-e5-base
+\citep{wang2024e5} with mean pooling and BGE-M3 \citep{chen2024bgem3}
+with first-token pooling, each L2-normalized at maximum length 192 and
+followed by class-balanced logistic regression; the regularization
+constant was chosen from $\{0.1,1,10\}$ on validation Macro-F1.
+\item \emph{Other encoders}: multilingual BERT \citep{devlin2019bert}
+and mDeBERTa-v3-base \citep{he2023debertav3}, trained with the v1 repair
+configuration (multitask, two epochs, final step) and seeds 11, 21 and
+42, so that only the encoder differs from the v1 XLM-RoBERTa arm.
+\item \emph{Zero-shot detectors}: Fast-DetectGPT
+\citep{bao2024fastdetectgpt} with Qwen2.5-1.5B \citep{qwen2025qwen25}
+as scoring model, and Binoculars \citep{hans2024binoculars} with
+Qwen2.5-1.5B as observer and its instruction-tuned version as
+performer, on the first 256 tokens. Only the decision threshold was
+fitted, by maximizing Macro-F1 on the v1 validation hotel reviews.
+\item \emph{Zero-shot language model}: Qwen2.5-7B-Instruct
+\citep{qwen2025qwen25}, 4-bit quantized and run locally, asked for the
+overall sentiment as one of three words. The prediction is the label
+whose first token has the highest next-token probability; reviews are
+truncated to 2,000 characters. No prompt tuning was done. As for every
+three-class system, a neutral prediction on a MAiDE-up review counts as
+an error in binary Macro-F1.
+\end{itemize}
+Model revisions are pinned in the prediction files. These systems are
+compared with the three-seed v1 XLM-RoBERTa arm by the same paired
+bootstrap as above.
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Seen-minus-unseen Macro-F1 on the historical v1 test for the
+control systems, using the strata of Table~\ref{tab:seen-unseen}. The
+repaired-configuration XLM-R, mBERT and mDeBERTa entries average three
+seeds. ``ZS'' marks systems without corpus training. Brackets give 95\%
+entity-cluster bootstrap intervals.}
+\label{tab:seen-unseen-controls}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{3}{c}{Sentiment} & Provenance \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-5}
+System & \makecell{Pooled\\(product)} & \makecell{MAiDE-up\\(hotel)} & \makecell{Perekrestok\\(user)} & \makecell{MAiDE-up\\(hotel)} \\
+\midrule
+XLM-R (repair config.) & \makecell{$+0.059$\\$[0.009,0.108]$} & \makecell{$+0.016$\\$[-0.032,0.090]$} & \makecell{$+0.178$\\$[0.105,0.261]$} & \makecell{$+0.040$\\$[-0.032,0.136]$} \\
+mBERT & \makecell{$+0.059$\\$[0.011,0.112]$} & \makecell{$-0.016$\\$[-0.055,0.058]$} & \makecell{$+0.128$\\$[0.033,0.238]$} & \makecell{$+0.049$\\$[-0.023,0.146]$} \\
+mDeBERTa-v3 & \makecell{$+0.056$\\$[0.007,0.105]$} & \makecell{$+0.020$\\$[-0.032,0.111]$} & \makecell{$+0.081$\\$[-0.071,0.214]$} & \makecell{$+0.035$\\$[-0.029,0.118]$} \\
+Character TF--IDF & \makecell{$+0.054$\\$[0.002,0.107]$} & \makecell{$+0.102$\\$[0.002,0.227]$} & \makecell{$+0.124$\\$[-0.013,0.249]$} & \makecell{$+0.052$\\$[-0.041,0.176]$} \\
+e5 probe & \makecell{$+0.064$\\$[0.011,0.118]$} & \makecell{$+0.089$\\$[0.003,0.205]$} & \makecell{$+0.161$\\$[0.077,0.251]$} & \makecell{$+0.013$\\$[-0.061,0.111]$} \\
+BGE-M3 probe & \makecell{$+0.042$\\$[-0.008,0.097]$} & \makecell{$-0.033$\\$[-0.068,0.034]$} & \makecell{$+0.207$\\$[0.120,0.293]$} & \makecell{$+0.011$\\$[-0.064,0.109]$} \\
+\addlinespace
+Qwen2.5-7B (ZS) & \makecell{$+0.075$\\$[0.032,0.116]$} & \makecell{$+0.028$\\$[-0.039,0.125]$} & \makecell{$+0.096$\\$[0.029,0.162]$} & \textemdash \\
+Fast-DetectGPT (ZS) & \textemdash & \textemdash & \textemdash & \makecell{$+0.157$\\$[0.004,0.325]$} \\
+Binoculars (ZS) & \textemdash & \textemdash & \textemdash & \makecell{$+0.071$\\$[-0.072,0.230]$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Results on the Fresh Test}\label{sec:controls-results}
+
+Table~\ref{tab:fresh-controls} scores the control systems on the fresh
+test; the comparisons with word TF--IDF are given in Section~\ref{sec:fresh-results}.
+Changing the encoder moves e-commerce sentiment in both
+directions: relative to the v1 XLM-RoBERTa arm, mBERT was lower by
+0.031 ($[-0.043,-0.020]$) and mDeBERTa higher by 0.018
+($[0.007,0.030]$), mostly on Perekrestok ($+0.029$, $[0.011,0.048]$).
+Both e-commerce differences keep intervals excluding zero when seed
+pairs are also resampled ($[-0.046,-0.018]$ and $[0.003,0.035]$). Neither
+encoder differed from XLM-RoBERTa on the MAiDE-up views (all intervals
+include zero). Frozen embeddings with a linear classifier came
+close to fine-tuning: the BGE-M3 probe reached 0.651 on pooled
+e-commerce sentiment ($+0.017$, $[0.001,0.032]$) and 0.914 on provenance
+($-0.020$, $[-0.060,0.014]$). The probes were weaker on Perekrestok and
+stronger on RuReviews and Wildberries, so the pooled ranking of fine-tuned
+and frozen encoders depends on the source mix. Character TF--IDF did not
+differ from word TF--IDF on e-commerce sentiment ($-0.006$,
+$[-0.021,0.009]$) but scored 0.136 higher on hotel provenance
+($[0.072,0.201]$), which suggests that the word-level lexical model was
+limited by its vocabulary on the unseen, mostly Chinese and Turkish
+hotel reviews.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Macro-F1 of control systems on the fresh test. All trained
+systems use the v1 training partition. Fine-tuned entries average seeds
+11, 21 and 42; the other systems are deterministic. ``ZS'' marks systems
+with no training on this corpus (the detectors fit only a threshold on
+v1 validation). E-commerce is pooled over 2,700 reviews.}
+\label{tab:fresh-controls}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{4}{c}{Sentiment, three-class} & \multicolumn{2}{c}{MAiDE-up} \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-7}
+System & Perek. & Wildb. & RuRev. & E-com. & Sentiment & Provenance \\
+\midrule
+Word TF--IDF & 0.599 & 0.657 & 0.586 & 0.623 & 0.578 & 0.748 \\
+Character TF--IDF & 0.582 & 0.644 & 0.600 & 0.617 & 0.646 & 0.883 \\
+e5 probe (frozen) & 0.562 & 0.674 & 0.649 & 0.637 & 0.853 & 0.926 \\
+BGE-M3 probe (frozen) & 0.577 & 0.685 & 0.660 & 0.651 & 0.878 & 0.914 \\
+\addlinespace
+XLM-RoBERTa & 0.641 & 0.653 & 0.583 & 0.634 & 0.883 & 0.934 \\
+mBERT & 0.603 & 0.617 & 0.573 & 0.603 & 0.899 & 0.938 \\
+mDeBERTa-v3 & 0.670 & 0.671 & 0.600 & 0.652 & 0.893 & 0.924 \\
+\addlinespace
+Qwen2.5-7B (ZS) & 0.600 & 0.571 & 0.552 & 0.578 & 0.847 & \textemdash \\
+Fast-DetectGPT (ZS) & \textemdash & \textemdash & \textemdash & \textemdash & \textemdash & 0.548 \\
+Binoculars (ZS) & \textemdash & \textemdash & \textemdash & \textemdash & \textemdash & 0.563 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The zero-shot systems give two further results. The zero-shot detectors
+separated human-authored from AI-generated hotel reviews only weakly:
+AUROC was 0.71 (Fast-DetectGPT) and 0.76 (Binoculars) on the v1 test and
+0.62 and 0.68 on the fresh test, and their fresh-test Macro-F1 of 0.55
+and 0.56 was about 0.37--0.39 below that of XLM-RoBERTa, whereas every
+fine-tuned encoder and embedding probe reached at least 0.91. The supervised provenance scores therefore rest on
+regularities specific to how MAiDE-up generated and collected its
+reviews, which a general-purpose detector does not capture; whether
+they transfer to other generators remains untested. The zero-shot
+language model scored 0.056 below XLM-RoBERTa on pooled e-commerce
+sentiment ($[-0.078,-0.035]$). Its recall was 0.98 for negative and 0.79
+for positive labels but 0.08 for neutral: it assigned most
+rating-derived neutral reviews to a polar class. Because the rating
+mapping defines neutral as a three-star rating rather than as neutral
+text, this pattern is consistent with the label-definition caveat of
+Section~\ref{sec:corpus}; independent annotation of the neutral class
+would be needed to tell which reading is right.
+
+\section{Product-Held-Out Split}\label{app:product}
+
+To show that entity-disjoint partitions can be built from v2, a
+product-held-out split was also generated with seed 42. It treats records
+sharing a source-scoped product or hotel identifier, together with
+records linked by identical normalized text, as one connected component
+and assigns components to partitions (10\% test, then one ninth of the
+remainder for validation). RuReviews records carry no product identifier
+and are excluded, so this split covers the 27,000 records of the other
+three sources. No model results are reported on it
+(Section~\ref{sec:limitations}).
+
+The v2 product-held-out split contains 20,987 training, 2,580 validation
+and 3,433 test records drawn from 11,131 components. Product or hotel
+identifiers, normalized texts and components have zero overlap across
+all three partition pairs. The test contains 618 negative, 268 neutral
+and 2,547 positive labels, and 818 MAiDE-up records (422 human-authored,
+396 AI-generated).
 
 \section{Exploratory Repaired-Snapshot Pilot}
 \label{sec:v2-pilot-method}
