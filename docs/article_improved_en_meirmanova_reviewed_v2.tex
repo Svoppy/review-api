@@ -80,8 +80,7 @@ another source. Multitask training gave no reliable advantage
 over single-task training. On unseen products, the model trained on the
 original corpus did not outperform a TF--IDF baseline, whereas training
 on the repaired corpus gave a 0.042 lead; human-versus-AI detection on
-80 unseen hotels stayed at 0.93--0.94 Macro-F1. Other encoders and
-zero-shot systems left these conclusions intact. We distil the
+80 unseen hotels stayed at 0.93--0.94 Macro-F1. We distil the
 checks into a protocol for multi-source corpora with partial
 labels.
 \end{abstract}
@@ -129,8 +128,8 @@ although its two tests belong to the primary statistical family
 (Section~\ref{sec:fresh-method}). Control systems
 (other encoders, frozen embedding probes, zero-shot detectors and a
 zero-shot language model) test whether the conclusions depend on the
-choice of XLM-RoBERTa and separate memorization from differences in
-difficulty. Three questions structure the Results.
+choice of XLM-RoBERTa and whether a seen-versus-unseen gap also appears
+without training on the corpus. Three questions structure the Results.
 
 \begin{enumerate}[label=\textbf{RQ\arabic*.},leftmargin=*]
 \item What does a per-source audit of label support reveal about the
@@ -412,16 +411,21 @@ and without adjustment for recurring products, hotels, or users.
 
 Because the v1 test shares entities with training and the v2
 product-held-out test was exposed by an exploratory one-seed pilot
-(Appendix~\ref{sec:v2-pilot-method}), we built a new test
-before training any of the models scored on it. Candidates came from the
-full local source pools. A record was excluded if its source-scoped
-product (or hotel) ID or user ID occurred in any of 16 corpus files used
-by earlier project models, if its normalized text occurred there, if it
-was contained in or contained a whole exposed text of at least three
-tokens, if its text repeated within the pool, or if it had fewer than
-three tokens. Perekrestok and Wildberries contribute one randomly
-chosen review per eligible product, with at most 400 reviews per
-class and no repeated user (seed 42). The negative and neutral classes
+(Appendix~\ref{sec:v2-pilot-method}), we built a new test before
+training the new Transformer runs scored on it; the historical v1
+checkpoints and the TF--IDF diagnostics already existed and are scored
+on it as well. Candidates came from the full local source pools. A
+record was excluded if its source-scoped product (or hotel) ID occurred
+in any of 16 corpus files used by earlier project models, or, for
+Perekrestok, the only source with user IDs, if its user ID occurred
+there; if its normalized text occurred there; if it was contained in or
+contained a whole exposed text of at least three tokens; or if its text
+repeated within the pool. Perekrestok and Wildberries candidates with
+fewer than three whitespace tokens were also excluded (the RuReviews
+and MAiDE-up components contain 9 and 25 shorter reviews). These two
+sources contribute one randomly chosen review per eligible product,
+with at most 400 reviews per class and, in Perekrestok, no repeated
+user (seed 42). The negative and neutral classes
 fall short of the quota: the repeated-user and containment filters left
 reviews for 362/137 of 422/185 eligible negative/neutral Perekrestok
 products and 324/177 of 328/179 Wildberries products. The components contain
@@ -460,13 +464,18 @@ their RuReviews scores (Table~\ref{tab:repair-performance}) differ
 slightly from those reported here for the same 900 reviews.
 
 Each difference is the per-seed Macro-F1 difference averaged over
-the three paired seeds, with 2,000 bootstrap replicates over test
-records. The two-sided $p$ value is twice the smaller share of
-replicates at or below and at or above zero; with 2,000 replicates a
-share of zero is reported as $p<0.001$, and its Holm-adjusted value,
-at most seven times as large, as $p<0.01$. E-commerce records each have a distinct product, so the
-record is the resampling unit; MAiDE-up reviews are resampled by hotel.
-Holm's correction is applied to seven primary comparisons: the
+the three paired seeds, with a 95\% percentile interval from 2,000
+bootstrap replicates over test records. Hypothesis tests use a paired
+approximate randomization test with 9,999 draws: under the null
+hypothesis that the two systems are exchangeable, each draw swaps their
+predictions with probability one half for every seed pair and test
+unit, and the two-sided $p$ value is
+$(1+\#\{|d^{*}|\ge|d|\})/(1+9{,}999)$. Both procedures condition on the
+trained models. E-commerce records each have a distinct product, so the
+record is the resampling and permutation unit; MAiDE-up reviews are
+resampled and permuted by hotel
+(\repo{reports/fresh-test/randomization_test.json}).
+Holm's correction is applied to the randomization $p$ values of seven primary comparisons: the
 XLM-RoBERTa repair difference on the five component-level views and the
 architecture difference on the two MAiDE-up views. Pooled, TF--IDF and
 control-system results are secondary and unadjusted. The architecture
@@ -477,7 +486,8 @@ status. The frozen plan
 in the manifest named three-class sentiment, record-level resampling
 and no multiplicity rule. After the freeze we added resampling by hotel
 for MAiDE-up, binary sentiment for the common-label MAiDE-up subset
-(which has no neutral labels) and Holm's correction; these are
+(which has no neutral labels), Holm's correction and, after a review
+of the bootstrap tail values, the randomization test; these are
 deviations from the plan. Component-level three-class e-commerce scores
 are as planned.
 
@@ -486,7 +496,8 @@ a two-level bootstrap resamples the seed pairs with replacement and then
 the test clusters in each of 2,000 replicates, for the primary family,
 the encoder comparisons and the comparisons with TF--IDF. With three pairs the seed level is coarse,
 so the check indicates which conclusions are fragile rather than giving
-exact intervals.
+exact intervals; we report its intervals, and its tail shares serve only
+as approximate indications, not as tests.
 
 All Transformer runs used one Apple MPS device with no other job
 running on it. In the first v1 repair run with seed 11, smoke tests had
@@ -744,7 +755,8 @@ matched conditions.
 Table~\ref{tab:fresh-repair} reports the repair comparison. With the
 training configuration, seeds and test held fixed, replacing v1 by v2
 raised XLM-RoBERTa Macro-F1 on the fresh RuReviews component by 0.154
-(95\% interval $[0.126,0.181]$; Holm-adjusted $p<0.01$). This is the
+(95\% interval $[0.126,0.181]$; Holm-adjusted randomization
+$p<0.001$). This is the
 effect of switching the training snapshot with the test fixed, not of a
 label-only intervention: besides the repaired RuReviews records, the
 regenerated v2 split moved 5,239 records of the other sources between
@@ -753,16 +765,18 @@ rose from 0.11 to 0.64, while negative and positive recall fell from
 0.93 to 0.69 and from 0.95 to 0.89. This is the same trade-off as for
 TF--IDF, whose gain on this component was 0.082, and for character
 TF--IDF (0.079, $[0.041,0.118]$). On Perekrestok the v2 model was lower
-by 0.025 ($[-0.043,-0.009]$; adjusted $p=0.018$), mainly through
+by 0.025 ($[-0.043,-0.009]$; adjusted $p=0.004$), mainly through
 negative recall (0.41 to 0.32); on Wildberries it was higher by 0.024
-($[-0.000,0.048]$; adjusted $p=0.22$), and on both MAiDE-up views the
+($[-0.000,0.048]$; adjusted $p=0.057$), and on both MAiDE-up views the
 difference was below 0.005 with intervals including zero. The pooled
 e-commerce gain of 0.055 is therefore driven by RuReviews. When seed
 pairs are resampled as well, the RuReviews gain keeps its interval
-($[0.124,0.185]$, adjusted $p<0.01$), but the Perekrestok loss is no
-longer significant after correction ($[-0.048,-0.002]$, adjusted
-$p=0.19$). The repair thus clearly helps on RuReviews, and its cost on
-Perekrestok is small and depends on the seeds.
+($[0.124,0.185]$), whereas the Perekrestok interval moves close to zero
+($[-0.048,-0.002]$; approximate tail-based value after Holm's correction
+0.19), so that decrease is not robust to seed variation. Switching to v2 thus clearly helps on RuReviews; the small
+decrease on Perekrestok depends on the seeds and, given the changed
+training partitions, cannot be attributed to the RuReviews repair
+alone.
 
 \begin{table}[!htbp]
 \centering
@@ -811,7 +825,8 @@ Table~\ref{tab:fresh-arch} reports the architecture comparison. In the
 matched design, multitask XLM-RoBERTa exceeded the single-task arm by
 0.014 on MAiDE-up provenance ($[0.002,0.030]$) and by 0.004 on binary
 sentiment ($[-0.023,0.034]$). After Holm correction neither difference
-is distinguishable from zero (adjusted $p=0.21$ and $1.00$); with seed
+is distinguishable from zero (Holm-adjusted randomization $p=0.44$ and
+$1.00$); with seed
 resampling the provenance interval widens to $[-0.013,0.043]$. The
 historical checkpoints, whose arms differ in heads, sampling and
 checkpoint selection, give a small difference on provenance ($+0.007$)
@@ -826,7 +841,8 @@ Historical: five v1 checkpoints per arm with the original, unmatched
 training choices. Matched: three seeds per arm trained on the 7,000
 MAiDE-up records with both labels, with identical heads, sampler, schedule
 and final-step checkpoint. $\Delta$ is MT $-$ ST; $p_{\mathrm{H}}$ is
-Holm-adjusted over the seven primary comparisons.}
+the Holm-adjusted randomization $p$ value over the seven primary
+comparisons.}
 \label{tab:fresh-arch}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
@@ -835,7 +851,7 @@ Holm-adjusted over the seven primary comparisons.}
 View & MT & ST & MT & ST & $\Delta$ [95\% CI], $p_{\mathrm{H}}$ \\
 \midrule
 MAiDE-up sentiment & 0.864 & 0.885 & 0.871 & 0.868 & $+0.004$ [$-0.023$, $0.034$], 1.00 \\
-MAiDE-up provenance & 0.944 & 0.937 & 0.942 & 0.928 & $+0.014$ [$0.002$, $0.030$], 0.21 \\
+MAiDE-up provenance & 0.944 & 0.937 & 0.942 & 0.928 & $+0.014$ [$0.002$, $0.030$], 0.44 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -915,10 +931,10 @@ both repaired text parsing and the change in the 3,000 sampled
 RuReviews records. A label-only intervention would require matching
 raw reviews before altering their labels. The paired XLM-RoBERTa comparison on the fresh test
 (Section~\ref{sec:fresh-results}) holds the training implementation,
-seeds, budget and checkpoint rule fixed and gives the repair effect for
-the Transformer: a large gain on unseen RuReviews texts, driven by
-neutral recall, a small loss on Perekrestok that does not survive
-correction once seed pairs are resampled, and no reliable change on
+seeds, budget and checkpoint rule fixed and gives the effect of
+switching the Transformer's training to v2: a large gain on unseen
+RuReviews texts, driven by neutral recall, a small loss on Perekrestok
+that is not robust once seed pairs are resampled, and no reliable change on
 the other sources. Word TF--IDF, character TF--IDF and XLM-RoBERTa agree
 on the direction of the RuReviews and Perekrestok changes; on
 Wildberries the lexical models move slightly down and XLM-RoBERTa
@@ -1000,7 +1016,8 @@ the standard deviation of RuReviews Macro-F1 across mDeBERTa seeds is
 0.019), and the main bootstrap intervals, which resample test records,
 do not include it. The two-level check shows that this matters: once
 seed pairs are resampled, the Perekrestok repair loss keeps an interval
-below zero but no longer survives Holm's correction, and the
+below zero but moves close to it and its approximate Holm-adjusted
+tail value rises to 0.19, and the
 unadjusted interval for the multitask provenance advantage also
 includes zero, whereas the RuReviews gain and the encoder differences on
 e-commerce remain clear. One v1 repair run
