@@ -69,13 +69,13 @@ comparisons. A parsing defect had left one source with 2 neutral
 reviews; the repaired version has 1,004, while the other 27,000 records
 are unchanged. The original split held out identical texts but shared
 1,438 product or hotel identifiers between training and test. Scoring
-seen and unseen entities, with a language model never trained on the
-corpus as a control, showed that most score gaps reflected difficulty,
-not memorization. We then fixed, before training,
+seen and unseen entities gave similar gaps for a language model never
+trained on the corpus, so the gaps are not evidence of memorization. We then fixed, before training,
 a test of 2,863 reviews whose products, hotels and users were absent
 from earlier data, and retrained XLM-RoBERTa under matched
-settings. The repair raised Macro-F1 on the affected source by 0.154
-(95\% interval 0.126--0.181), with a small, seed-sensitive loss on
+settings. With the test fixed, switching training to the repaired
+version raised Macro-F1 on the affected source by 0.154
+(95\% CI 0.126--0.181), with a small, seed-sensitive loss on
 another source. Multitask training gave no reliable advantage
 over single-task training. On unseen products, the model trained on the
 original corpus did not outperform a TF--IDF baseline, whereas training
@@ -124,7 +124,9 @@ comparisons survive once both problems are removed. The checks are
 summarized as a transferable protocol (Table~\ref{tab:audit-protocol})
 that states, for each check, the minimum input, the defect it detects
 and the decision it changes. A comparison of multitask and single-task
-training under matched conditions is a secondary result. Control systems
+training under matched conditions is a secondary question of the paper,
+although its two tests belong to the primary statistical family
+(Section~\ref{sec:fresh-method}). Control systems
 (other encoders, frozen embedding probes, zero-shot detectors and a
 zero-shot language model) test whether the conclusions depend on the
 choice of XLM-RoBERTa and separate memorization from differences in
@@ -193,6 +195,17 @@ variation in model fitting, and a product, hotel or user ID can link
 different reviews. These units answer different questions. The audit
 reports all three where the source metadata allow it, and a fresh test
 removes entity recurrence by construction.
+
+\paragraph{Position of this study.}
+Each check used here has precedents. Dataset documentation asks how
+labels were produced for each source, leakage and overlap studies
+count items shared between partitions, and grouped or user-held-out
+splits remove entity dependence. This study proposes no new check. Its
+contribution is to apply these checks to two versions of one
+multi-source corpus with partial labels and to measure how each changes
+a concrete evaluation decision: which results must be recomputed, what
+the historical test supports, and which model rankings survive a test
+whose entities are new.
 
 \section{Corpus and Data Pipeline}\label{sec:corpus}
 
@@ -305,7 +318,8 @@ scored over the fixed three-class label set here, as in the historical
 reports, but as binary Macro-F1 on the fresh test, so the two scales
 are not directly comparable. Seen-minus-unseen Macro-F1 is reported
 within each source and pooled over sources. Intervals use 2,000
-bootstrap replicates that resample entities within each stratum, with the
+bootstrap replicates that resample entities within each stratum (products
+or hotels for the product analysis, reviewers for the user analysis), with the
 statistic averaged over seeds. Because the sources differ in label rules
 and difficulty, the within-source differences are the relevant
 comparison; the pooled difference also reflects source composition. The
@@ -318,9 +332,10 @@ Section~\ref{sec:controls-method}, trained on the same v1 training
 partition, and with three systems that use no corpus training at all:
 the zero-shot language model for sentiment and the two zero-shot
 detectors for provenance. A system without training cannot have
-memorized an entity, so a gap of similar size for it indicates that the
-strata differ in difficulty rather than that the trained model
-benefited from familiar entities. The repaired-configuration v1
+memorized an entity, so a gap of similar size for it shows that such a
+gap can arise from differences between the strata alone; the gap of a
+trained model is then not evidence that it benefited from familiar
+entities, although a smaller memorization effect cannot be excluded. The repaired-configuration v1
 checkpoints and the mBERT and mDeBERTa controls contribute three seeds
 each.
 
@@ -448,12 +463,17 @@ Each difference is the per-seed Macro-F1 difference averaged over
 the three paired seeds, with 2,000 bootstrap replicates over test
 records. The two-sided $p$ value is twice the smaller share of
 replicates at or below and at or above zero; with 2,000 replicates a
-share of zero is reported as $p<0.001$. E-commerce records each have a distinct product, so the
+share of zero is reported as $p<0.001$, and its Holm-adjusted value,
+at most seven times as large, as $p<0.01$. E-commerce records each have a distinct product, so the
 record is the resampling unit; MAiDE-up reviews are resampled by hotel.
 Holm's correction is applied to seven primary comparisons: the
 XLM-RoBERTa repair difference on the five component-level views and the
 architecture difference on the two MAiDE-up views. Pooled, TF--IDF and
-control-system results are secondary and unadjusted. The frozen plan
+control-system results are secondary and unadjusted. The architecture
+comparison is a secondary question of the paper but was planned as a
+test, so its two hypotheses stay in this family; ``secondary'' in the
+Results refers to its role in the argument, not to its statistical
+status. The frozen plan
 in the manifest named three-class sentiment, record-level resampling
 and no multiplicity rule. After the freeze we added resampling by hotel
 for MAiDE-up, binary sentiment for the common-label MAiDE-up subset
@@ -649,7 +669,7 @@ differently on MAiDE-up hotel reviews, where its sentiment Macro-F1 is
 0.156 higher on seen hotels ($[0.056,0.269]$); its Perekrestok and
 Wildberries intervals include zero. Within Perekrestok,
 records by reviewers seen in training score higher for all systems, and
-the single-task interval excludes zero ($+0.119$, $[0.022,0.217]$).
+the single-task interval excludes zero ($+0.119$, $[0.023,0.224]$).
 Provenance shows the largest contrast. TF--IDF reaches 0.914 on hotels
 seen in training and 0.648 on the 40 test reviews of 34 unseen hotels
 ($+0.265$, $[0.105,0.431]$). The XLM-R differences are smaller
@@ -661,7 +681,7 @@ familiar entities. Table~\ref{tab:seen-unseen-controls} (Appendix~\ref{app:contr
 systems, including three that were never trained on the corpus. The
 zero-shot language model shows a pooled sentiment gap of $+0.075$
 ($[0.032,0.116]$), larger than that of any trained system, and a
-Perekrestok user gap of $+0.096$ ($[0.029,0.162]$). Since it cannot have
+Perekrestok user gap of $+0.096$ ($[0.030,0.162]$). Since it cannot have
 memorized products or reviewers, these gaps measure how much easier the
 seen strata are, through their source and class mix and the writing of
 frequent reviewers. The user-level gaps of the trained systems ($+0.057$
@@ -701,7 +721,7 @@ Wildberries & 682 / 318 & \makecell{$+0.003$\\$[-0.074,0.082]$} & \makecell{$+0.
 MAiDE-up & 660 / 40 & \makecell{$+0.156$\\$[0.056,0.269]$} & \makecell{$-0.005$\\$[-0.041,0.054]$} & \makecell{$-0.007$\\$[-0.045,0.047]$} \\
 \addlinespace
 \multicolumn{5}{@{}l}{\emph{Sentiment, user identifier (Perekrestok)}} \\
-Perekrestok & 715 / 299 & \makecell{$+0.057$\\$[-0.098,0.195]$} & \makecell{$+0.074$\\$[-0.025,0.175]$} & \makecell{$+0.119$\\$[0.022,0.217]$} \\
+Perekrestok & 715 / 299 & \makecell{$+0.057$\\$[-0.102,0.200]$} & \makecell{$+0.074$\\$[-0.027,0.181]$} & \makecell{$+0.119$\\$[0.023,0.224]$} \\
 \addlinespace
 \multicolumn{5}{@{}l}{\emph{Provenance, hotel identifier}} \\
 MAiDE-up & 660 / 40 & \makecell{$+0.265$\\$[0.105,0.431]$} & \makecell{$+0.035$\\$[-0.028,0.123]$} & \makecell{$+0.029$\\$[-0.036,0.118]$} \\
@@ -724,7 +744,11 @@ matched conditions.
 Table~\ref{tab:fresh-repair} reports the repair comparison. With the
 training configuration, seeds and test held fixed, replacing v1 by v2
 raised XLM-RoBERTa Macro-F1 on the fresh RuReviews component by 0.154
-(95\% interval $[0.126,0.181]$; Holm-adjusted $p<0.001$). Neutral recall
+(95\% interval $[0.126,0.181]$; Holm-adjusted $p<0.01$). This is the
+effect of switching the training snapshot with the test fixed, not of a
+label-only intervention: besides the repaired RuReviews records, the
+regenerated v2 split moved 5,239 records of the other sources between
+partitions. Neutral recall
 rose from 0.11 to 0.64, while negative and positive recall fell from
 0.93 to 0.69 and from 0.95 to 0.89. This is the same trade-off as for
 TF--IDF, whose gain on this component was 0.082, and for character
@@ -735,7 +759,7 @@ negative recall (0.41 to 0.32); on Wildberries it was higher by 0.024
 difference was below 0.005 with intervals including zero. The pooled
 e-commerce gain of 0.055 is therefore driven by RuReviews. When seed
 pairs are resampled as well, the RuReviews gain keeps its interval
-($[0.124,0.185]$, adjusted $p<0.001$), but the Perekrestok loss is no
+($[0.124,0.185]$, adjusted $p<0.01$), but the Perekrestok loss is no
 longer significant after correction ($[-0.048,-0.002]$, adjusted
 $p=0.19$). The repair thus clearly helps on RuReviews, and its cost on
 Perekrestok is small and depends on the seeds.
@@ -782,7 +806,7 @@ bounds at least 0.11). These intervals change by at most 0.006 when seed
 pairs are also resampled. The provenance result rests on 163 reviews
 from 80 hotels.
 
-\paragraph{Multitask versus single-task training (secondary).}
+\paragraph{Multitask versus single-task training (secondary question).}
 Table~\ref{tab:fresh-arch} reports the architecture comparison. In the
 matched design, multitask XLM-RoBERTa exceeded the single-task arm by
 0.014 on MAiDE-up provenance ($[0.002,0.030]$) and by 0.004 on binary
@@ -835,12 +859,13 @@ The audit changed what the ReviewGuard scores can be taken to show, at
 three points. First, per-source label counts found a defect that the
 constant corpus size hid: RuReviews had 2 neutral reviews instead of
 about a thousand, so its historical test slice contained no neutral
-reviews, and the repair raised XLM-RoBERTa Macro-F1 on unseen RuReviews
-texts by 0.154. Second, entity identifiers showed that a split clean at
+reviews; with the test fixed, switching training to the repaired version
+raised XLM-RoBERTa Macro-F1 on unseen RuReviews texts by 0.154. Second, entity identifiers showed that a split clean at
 the text level still placed 64.7\% of test records next to products and
-hotels seen in training; seen-versus-unseen scoring with an untrained
-control showed that this mostly changes what the test samples rather
-than what the models memorized, except for the lexical model on hotel
+hotels seen in training. Seen-versus-unseen scoring showed gaps of
+similar size for a model never trained on the corpus, so the historical
+gaps cannot be read as evidence of memorization; the clearest
+dependence on familiar entities is that of the lexical model on hotel
 reviews. Third, a test frozen before training and disjoint in entities
 showed which model comparisons depend on that sample: the Transformer
 lead over TF--IDF on e-commerce sentiment vanished for the original
@@ -849,7 +874,12 @@ the absence of a reliable multitask advantage held.
 Table~\ref{tab:audit-protocol} turns these checks into a protocol for
 other multi-source corpora with partial labels. For each check it lists
 the minimum input, the defect it detects and the decision it changes,
-with the ReviewGuard finding as an example.
+with the ReviewGuard finding as an example. When a source lacks entity
+identifiers, as RuReviews does, the text checks still apply but the
+entity checks do not: the source can be scored on held-out texts, a
+fresh test for it can exclude only exposed texts and line spans
+(Appendix~\ref{app:sensitivity}), and claims about unseen products or
+reviewers must be restricted to the sources that record them.
 
 \begin{table}[!htbp]
 \centering
@@ -902,8 +932,8 @@ and checkpoint selection. The matched comparison fixes those
 choices and scores both arms on the fresh test. It covers only binary
 sentiment and hotel-review provenance, because the common-label MAiDE-up
 subset has no neutral labels. Within that scope the multitask advantage
-has a point estimate of 0.014 Macro-F1 (record-level interval
-$[0.002,0.030]$, widening to $[-0.013,0.043]$ when seed pairs are
+has a point estimate of 0.014 Macro-F1 (interval $[0.002,0.030]$ when
+hotels are resampled with the seeds fixed, widening to $[-0.013,0.043]$ when seed pairs are
 also resampled) and is not distinguishable from zero after correction, consistent with the
 historical paired intervals. The fresh test also changes the comparison
 with TF--IDF: on unseen e-commerce products the XLM-R lead disappears
@@ -1021,12 +1051,14 @@ parser had left RuReviews with 2 neutral reviews in its 3,000-record
 quota, the repaired version has 1,004, and the other 27,000 records are
 unchanged. Second, checking entity identifiers clarified what the
 historical test measures. It held out texts but not the products, hotels
-and users behind them, and an untrained control showed that the
-resulting seen-versus-unseen gaps mostly reflect differences in
-difficulty, except for the lexical model on hotel reviews. Third, a
+and users behind them, and a model never trained on the corpus showed
+seen-versus-unseen gaps of similar size, so these gaps are not evidence
+of memorization; only the lexical model on hotel reviews showed a
+clearer dependence on familiar entities. Third, a
 fresh entity-disjoint test frozen before training showed which model
-comparisons depend on the sample: the repair raised XLM-RoBERTa
-Macro-F1 on unseen RuReviews texts by 0.154, the lead over TF--IDF on
+comparisons depend on the sample: with the test fixed, switching
+training to the repaired version raised XLM-RoBERTa Macro-F1 on unseen
+RuReviews texts by 0.154, the lead over TF--IDF on
 e-commerce sentiment held only for the repaired corpus, the provenance
 lead held on 80 unseen hotels, and matched multitask training gave no
 reliable advantage. For other multi-source corpora with partial labels,
@@ -1433,14 +1465,14 @@ entity-cluster bootstrap intervals.}
 \cmidrule(lr){2-4}\cmidrule(lr){5-5}
 System & \makecell{Pooled\\(product)} & \makecell{MAiDE-up\\(hotel)} & \makecell{Perekrestok\\(user)} & \makecell{MAiDE-up\\(hotel)} \\
 \midrule
-XLM-R (repair config.) & \makecell{$+0.059$\\$[0.009,0.108]$} & \makecell{$+0.016$\\$[-0.032,0.090]$} & \makecell{$+0.178$\\$[0.105,0.261]$} & \makecell{$+0.040$\\$[-0.032,0.136]$} \\
-mBERT & \makecell{$+0.059$\\$[0.011,0.112]$} & \makecell{$-0.016$\\$[-0.055,0.058]$} & \makecell{$+0.128$\\$[0.033,0.238]$} & \makecell{$+0.049$\\$[-0.023,0.146]$} \\
-mDeBERTa-v3 & \makecell{$+0.056$\\$[0.007,0.105]$} & \makecell{$+0.020$\\$[-0.032,0.111]$} & \makecell{$+0.081$\\$[-0.071,0.214]$} & \makecell{$+0.035$\\$[-0.029,0.118]$} \\
-Character TF--IDF & \makecell{$+0.054$\\$[0.002,0.107]$} & \makecell{$+0.102$\\$[0.002,0.227]$} & \makecell{$+0.124$\\$[-0.013,0.249]$} & \makecell{$+0.052$\\$[-0.041,0.176]$} \\
-e5 probe & \makecell{$+0.064$\\$[0.011,0.118]$} & \makecell{$+0.089$\\$[0.003,0.205]$} & \makecell{$+0.161$\\$[0.077,0.251]$} & \makecell{$+0.013$\\$[-0.061,0.111]$} \\
-BGE-M3 probe & \makecell{$+0.042$\\$[-0.008,0.097]$} & \makecell{$-0.033$\\$[-0.068,0.034]$} & \makecell{$+0.207$\\$[0.120,0.293]$} & \makecell{$+0.011$\\$[-0.064,0.109]$} \\
+XLM-R (repair config.) & \makecell{$+0.059$\\$[0.009,0.108]$} & \makecell{$+0.016$\\$[-0.032,0.090]$} & \makecell{$+0.178$\\$[0.094,0.264]$} & \makecell{$+0.040$\\$[-0.032,0.136]$} \\
+mBERT & \makecell{$+0.059$\\$[0.011,0.112]$} & \makecell{$-0.016$\\$[-0.055,0.058]$} & \makecell{$+0.128$\\$[0.022,0.235]$} & \makecell{$+0.049$\\$[-0.023,0.146]$} \\
+mDeBERTa-v3 & \makecell{$+0.056$\\$[0.007,0.105]$} & \makecell{$+0.020$\\$[-0.032,0.111]$} & \makecell{$+0.081$\\$[-0.064,0.218]$} & \makecell{$+0.035$\\$[-0.029,0.118]$} \\
+Character TF--IDF & \makecell{$+0.054$\\$[0.002,0.107]$} & \makecell{$+0.102$\\$[0.002,0.227]$} & \makecell{$+0.124$\\$[-0.015,0.250]$} & \makecell{$+0.052$\\$[-0.041,0.176]$} \\
+e5 probe & \makecell{$+0.064$\\$[0.011,0.118]$} & \makecell{$+0.089$\\$[0.003,0.205]$} & \makecell{$+0.161$\\$[0.068,0.250]$} & \makecell{$+0.013$\\$[-0.061,0.111]$} \\
+BGE-M3 probe & \makecell{$+0.042$\\$[-0.008,0.097]$} & \makecell{$-0.033$\\$[-0.068,0.034]$} & \makecell{$+0.207$\\$[0.111,0.294]$} & \makecell{$+0.011$\\$[-0.064,0.109]$} \\
 \addlinespace
-Qwen2.5-7B (ZS) & \makecell{$+0.075$\\$[0.032,0.116]$} & \makecell{$+0.028$\\$[-0.039,0.125]$} & \makecell{$+0.096$\\$[0.029,0.162]$} & \textemdash \\
+Qwen2.5-7B (ZS) & \makecell{$+0.075$\\$[0.032,0.116]$} & \makecell{$+0.028$\\$[-0.039,0.125]$} & \makecell{$+0.096$\\$[0.030,0.162]$} & \textemdash \\
 Fast-DetectGPT (ZS) & \textemdash & \textemdash & \textemdash & \makecell{$+0.157$\\$[0.004,0.325]$} \\
 Binoculars (ZS) & \textemdash & \textemdash & \textemdash & \makecell{$+0.071$\\$[-0.072,0.230]$} \\
 \bottomrule
