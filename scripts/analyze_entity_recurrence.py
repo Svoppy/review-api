@@ -217,7 +217,7 @@ def summarize(
         result["user_id"] = block(
             with_user,
             [bool(user_seen[i]) for i in with_user],
-            [scoped(test[i], "product_id") or f"row::{i}" for i in with_user],
+            [scoped(test[i], "user_id") for i in with_user],  # resample reviewers, the unit that defines the strata
         )
     return result
 

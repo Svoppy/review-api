@@ -10,7 +10,7 @@
   },
   "input_path": "data/processed/joint_reviews.article30k.jsonl",
   "input_sha256": "a296cf7bb8cb0dbb3eebd8a0cc9c478422e9f5959836bc4d20915f9f81c9c5fc",
-  "code_sha256": "24b20ac74473fa0849c49bb23051285cba4408615cfa1c1f2e0621e78a33584a",
+  "code_sha256": "0a92712c626f5a8b2148fb8aad224318b88df9cbf5e20f3c0b8d7a6c8e89fbda",
   "split": {
     "random_state": 42,
     "sizes": {
@@ -227,12 +227,12 @@
         "difference": {
           "observed_seen_minus_unseen": 0.05682301947209334,
           "ci95": [
-            -0.0976847551027559,
-            0.19494055747020347
+            -0.10248589345711515,
+            0.20045175556958483
           ],
           "replicates": 2000,
-          "seen_clusters": 609,
-          "unseen_clusters": 286
+          "seen_clusters": 187,
+          "unseen_clusters": 296
         }
       }
     },
@@ -475,12 +475,12 @@
         "difference": {
           "observed_seen_minus_unseen": 0.07438112938685629,
           "ci95": [
-            -0.025265980391537168,
-            0.17484266814926666
+            -0.026671534951643924,
+            0.18079137691818326
           ],
           "replicates": 2000,
-          "seen_clusters": 609,
-          "unseen_clusters": 286
+          "seen_clusters": 187,
+          "unseen_clusters": 296
         }
       }
     },
@@ -650,12 +650,12 @@
         "difference": {
           "observed_seen_minus_unseen": 0.11889488023076425,
           "ci95": [
-            0.021771024649850597,
-            0.21689283063128276
+            0.02250013931770392,
+            0.22441380643514616
           ],
           "replicates": 2000,
-          "seen_clusters": 609,
-          "unseen_clusters": 286
+          "seen_clusters": 187,
+          "unseen_clusters": 296
         }
       }
     },
@@ -977,12 +977,12 @@
         "difference": {
           "observed_seen_minus_unseen": 0.17792201352265102,
           "ci95": [
-            0.10462440802039756,
-            0.26114836415519266
+            0.09370257819194713,
+            0.26446719527533313
           ],
           "replicates": 2000,
-          "seen_clusters": 609,
-          "unseen_clusters": 286
+          "seen_clusters": 187,
+          "unseen_clusters": 296
         }
       }
     },
@@ -1225,12 +1225,12 @@
         "difference": {
           "observed_seen_minus_unseen": 0.12763686571897026,
           "ci95": [
-            0.032560038126952996,
-            0.23759610998559336
+            0.02212881717345441,
+            0.2349874519463169
           ],
           "replicates": 2000,
-          "seen_clusters": 609,
-          "unseen_clusters": 286
+          "seen_clusters": 187,
+          "unseen_clusters": 296
         }
       }
     },
@@ -1473,12 +1473,12 @@
         "difference": {
           "observed_seen_minus_unseen": 0.08067359909876375,
           "ci95": [
-            -0.07061071102857906,
-            0.21366625954630877
+            -0.06431327690954697,
+            0.21826527562459902
           ],
           "replicates": 2000,
-          "seen_clusters": 609,
-          "unseen_clusters": 286
+          "seen_clusters": 187,
+          "unseen_clusters": 296
         }
       }
     },
@@ -1719,12 +1719,12 @@
         "difference": {
           "observed_seen_minus_unseen": 0.1239313264452695,
           "ci95": [
-            -0.013108782153817137,
-            0.2493424112922355
+            -0.01535257083599622,
+            0.2502666411166207
           ],
           "replicates": 2000,
-          "seen_clusters": 609,
-          "unseen_clusters": 286
+          "seen_clusters": 187,
+          "unseen_clusters": 296
         }
       }
     },
@@ -2109,12 +2109,12 @@
         "difference": {
           "observed_seen_minus_unseen": 0.09639203942101965,
           "ci95": [
-            0.029375107343885456,
-            0.16163733106728123
+            0.030427554393295902,
+            0.16198883038737089
           ],
           "replicates": 2000,
-          "seen_clusters": 609,
-          "unseen_clusters": 286
+          "seen_clusters": 187,
+          "unseen_clusters": 296
         }
       }
     },
@@ -2280,12 +2280,12 @@
         "difference": {
           "observed_seen_minus_unseen": 0.20730320144232678,
           "ci95": [
-            0.11978376378196792,
-            0.29332227378306736
+            0.1105853058242834,
+            0.29395864672228095
           ],
           "replicates": 2000,
-          "seen_clusters": 609,
-          "unseen_clusters": 286
+          "seen_clusters": 187,
+          "unseen_clusters": 296
         }
       }
     },
@@ -2524,12 +2524,12 @@
         "difference": {
           "observed_seen_minus_unseen": 0.16102530773579804,
           "ci95": [
-            0.07746435828835857,
-            0.251317053156642
+            0.0680614043327864,
+            0.25006871135948705
           ],
           "replicates": 2000,
-          "seen_clusters": 609,
-          "unseen_clusters": 286
+          "seen_clusters": 187,
+          "unseen_clusters": 296
         }
       }
     },
