@@ -1,0 +1,69 @@
+{
+  "kind": "fresh_test_paired_approximate_randomization",
+  "null": "systems exchangeable: per seed pair and test cluster (record; MAiDE-up hotel) predictions swapped with probability 1/2",
+  "p_value": "(1 + #{|d*| >= |d_obs|}) / (1 + draws), two-sided; Holm over the seven primary comparisons",
+  "cache_sha256": "5cb62d722b1c32484e170190320814874801b8291d438cf5af1e95cd0f879ccb",
+  "code_sha256": "fab97bab3b5e4fcc0d324b409af3f6a0f2a60ec29b379cc907cb0bfa3da90613",
+  "comparisons": {
+    "repair_xlmr_v2_minus_v1:sentiment_perekrestok": {
+      "difference": -0.025384384019089785,
+      "p_randomization": 0.0007,
+      "draws": 9999,
+      "clusters": 899,
+      "pairs": 3,
+      "holm_p": 0.0042
+    },
+    "repair_xlmr_v2_minus_v1:sentiment_wildberries": {
+      "difference": 0.023872317384081576,
+      "p_randomization": 0.0114,
+      "draws": 9999,
+      "clusters": 901,
+      "pairs": 3,
+      "holm_p": 0.057
+    },
+    "repair_xlmr_v2_minus_v1:sentiment_rureviews": {
+      "difference": 0.15426605929328432,
+      "p_randomization": 0.0001,
+      "draws": 9999,
+      "clusters": 900,
+      "pairs": 3,
+      "holm_p": 0.0007
+    },
+    "repair_xlmr_v2_minus_v1:sentiment_maide_binary": {
+      "difference": 0.003403763699412717,
+      "p_randomization": 0.8464,
+      "draws": 9999,
+      "clusters": 80,
+      "pairs": 3,
+      "holm_p": 1.0
+    },
+    "repair_xlmr_v2_minus_v1:provenance_maide": {
+      "difference": 0.004174483364650428,
+      "p_randomization": 0.479,
+      "draws": 9999,
+      "clusters": 80,
+      "pairs": 3,
+      "holm_p": 1.0
+    },
+    "matched_mt_minus_st:sentiment_maide_binary": {
+      "difference": 0.003546731490878141,
+      "p_randomization": 0.7846,
+      "draws": 9999,
+      "clusters": 80,
+      "pairs": 3,
+      "holm_p": 1.0
+    },
+    "matched_mt_minus_st:provenance_maide": {
+      "difference": 0.014492916358940641,
+      "p_randomization": 0.1108,
+      "draws": 9999,
+      "clusters": 80,
+      "pairs": 3,
+      "holm_p": 0.4432
+    }
+  },
+  "runtime": {
+    "python": "3.12.12",
+    "platform": "macOS-26.2-arm64-arm-64bit"
+  }
+}
