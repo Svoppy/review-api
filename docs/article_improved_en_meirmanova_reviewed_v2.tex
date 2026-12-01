@@ -59,30 +59,28 @@ Labelled Multilingual Review Corpus\par}
 
 \begin{abstract}
 Review classifiers are often trained on corpora merged from several
-sources, in which label rules differ and the same products or users
-recur in training and test. Such properties can change model
-comparisons, yet they are rarely audited.
-We audit the 30,000-record multilingual corpus behind ReviewGuard,
-built from four sources for review sentiment and for separating human-written
-from AI-generated hotel reviews, and measure how the findings change
-comparisons. A parsing defect had left one source with 2 neutral
-reviews; the repaired version has 1,004, while the other 27,000 records
-are unchanged. The original split held out identical texts but shared
-1,438 product or hotel identifiers between training and test. Scoring
-seen and unseen entities gave similar gaps for a language model never
-trained on the corpus, so the gaps are not evidence of memorization. We then fixed, before training,
-a test of 2,863 reviews whose products, hotels and users were absent
-from earlier data, and retrained XLM-RoBERTa under matched
-settings. With the test fixed, switching training to the repaired
-version raised Macro-F1 on the affected source by 0.154
-(95\% CI 0.126--0.181), with a small loss on
-another source. Multitask training gave no reliable advantage
-over single-task training. On the pooled e-commerce test, the model trained on the
-original corpus did not outperform a TF--IDF baseline, whereas training
-on the repaired corpus gave a 0.042 lead; human-versus-AI detection on
-80 unseen hotels stayed at 0.93--0.94 Macro-F1. We distil the
-checks into a protocol for multi-source corpora with partial
-labels.
+sources whose label rules differ and whose products or users recur
+between training and test. Such properties can change model
+comparisons but are rarely audited. We audited the 30,000-record
+multilingual corpus behind ReviewGuard, which combines four sources for
+review sentiment and for telling human-written from AI-generated hotel
+reviews. A parsing defect had left one source with 2 neutral reviews;
+after the repair it has 1,004, and the other 27,000 records are
+unchanged. The original split held out identical texts but shared 1,438
+product or hotel identifiers between training and test. A language
+model never trained on the corpus showed seen-versus-unseen gaps of
+similar size to those of the trained models, so these gaps are not
+evidence of memorization. Before any new training, we froze a test of
+2,863 reviews whose products, hotels and users were absent from earlier
+data, and retrained XLM-RoBERTa under matched settings. On this test,
+training on the repaired version raised Macro-F1 on the affected source
+by 0.154 (95\% CI 0.126--0.181) and lowered it slightly on another
+source. Multitask training gave no reliable advantage over single-task
+training. On pooled e-commerce sentiment, the model trained on the
+original corpus did not beat a TF--IDF baseline, while the model trained
+on the repaired corpus led by 0.042. Human-versus-AI detection on 80
+unseen hotels stayed at 0.93--0.94 Macro-F1. The checks are summarized
+as a protocol for multi-source corpora with partial labels.
 \end{abstract}
 
 \noindent\textbf{Keywords.} Corpus auditing, partial labels, review sentiment,
@@ -873,22 +871,28 @@ comparisons.
 
 \section{Discussion}\label{sec:discussion}
 
-The audit changed what the ReviewGuard scores can be taken to show, at
-three points. First, per-source label counts found a defect that the
-constant corpus size hid: RuReviews had 2 neutral reviews instead of
-about a thousand, so its historical test slice contained no neutral
-reviews; with the test fixed, switching training to the repaired version
-raised XLM-RoBERTa Macro-F1 on unseen RuReviews texts by 0.154. Second, entity identifiers showed that a split clean at
-the text level still placed 64.7\% of test records next to products and
-hotels seen in training. Seen-versus-unseen scoring showed gaps of
-similar size for a model never trained on the corpus, so the historical
-gaps cannot be read as evidence of memorization; the clearest
-dependence on familiar entities is that of the lexical model on hotel
-reviews. Third, a test frozen before training and disjoint in entities
-showed which model comparisons depend on that sample: the Transformer
-lead over TF--IDF on e-commerce sentiment vanished for the original
-corpus and returned only after the repair, while the provenance lead and
-the absence of a reliable multitask advantage held.
+Three findings of the audit change how the ReviewGuard scores should be
+read.
+
+The RuReviews defect was visible only in per-source label counts. The
+corpus kept its 30,000 records, but this source had 2 neutral reviews
+instead of about a thousand, so its historical test slice had no neutral
+reviews at all. With the test held fixed, training on the repaired
+version raised XLM-RoBERTa Macro-F1 on unseen RuReviews texts by 0.154.
+
+The historical split was clean at the text level, yet 64.7\% of its test
+records belonged to products and hotels seen in training. This matters
+less than the count suggests. A model never trained on the corpus showed
+seen-versus-unseen gaps of similar size, so the gaps of the trained
+models cannot be read as memorization. The exception is the lexical
+model on hotel reviews, which depends more clearly on familiar hotels.
+
+The fresh test then separated the comparisons that hold from those that
+depend on the sample. The Transformer lead over TF--IDF on e-commerce
+sentiment vanished for the original corpus and came back only after the
+repair. The provenance lead held, and multitask training still showed
+no reliable advantage.
+
 Table~\ref{tab:audit-protocol} turns these checks into a protocol for
 other multi-source corpora with partial labels. For each check it lists
 the minimum input, the defect it detects and the decision it changes,
@@ -1063,26 +1067,20 @@ measurements.
 
 \section{Conclusion}\label{sec:conclusion}
 
-The audit of ReviewGuard yields three conclusions. First, checking class
-support per source revealed a defect invisible in corpus size: the
-parser had left RuReviews with 2 neutral reviews in its 3,000-record
-quota, the repaired version has 1,004, and the other 27,000 records are
-unchanged. Second, checking entity identifiers clarified what the
-historical test measures. It held out texts but not the products, hotels
-and users behind them, and a model never trained on the corpus showed
-seen-versus-unseen gaps of similar size, so these gaps are not evidence
-of memorization; only the lexical model on hotel reviews showed a
-clearer dependence on familiar entities. Third, a
-fresh entity-disjoint test frozen before training showed which model
-comparisons depend on the sample: with the test fixed, switching
-training to the repaired version raised XLM-RoBERTa Macro-F1 on unseen
-RuReviews texts by 0.154, the lead over TF--IDF on
-e-commerce sentiment held only for the repaired corpus, the provenance
-lead held on 80 unseen hotels, and matched multitask training gave no
-reliable advantage. For other multi-source corpora with partial labels,
-the practical lesson is to count labels per source and version, record
-entity identifiers, and freeze a test whose entities are new before
-training the models it will compare.
+In ReviewGuard, both the corpus size and the text-level split looked
+sound, and both hid problems. The parser had reduced the neutral class
+of RuReviews to 2 reviews in a 3,000-record quota (1,004 after the
+repair) without changing the total, and the historical test, although
+free of repeated texts, sampled mostly familiar products and hotels.
+Neither problem invalidates the historical scores, but each limits what
+they can show. On a fresh test with new entities, the repair mattered
+for RuReviews ($+0.154$ Macro-F1), the Transformer lead over TF--IDF on
+e-commerce sentiment depended on it, the provenance lead held on 80
+unseen hotels, and multitask training gave no reliable advantage. For
+other multi-source corpora with partial labels, the practical lesson is
+to count labels per source and version, keep entity identifiers, and
+freeze a test with new entities before training the models it will
+compare.
 
 \section*{Data Availability and Reproducibility}
 
@@ -1194,10 +1192,11 @@ conflict of interest.
 
 \section*{AI Use Disclosure}
 
-Generative AI assisted manuscript restructuring and language drafting.
-Numerical claims in the revision were checked against the local corpus
-snapshots and research artifacts. The authors are responsible for the
-manuscript, interpretation and disclosures.
+Generative AI (Claude, Anthropic) was used to write and run analysis
+scripts, to restructure the manuscript and to draft and revise its text.
+The authors checked all numerical claims against the corpus snapshots
+and saved research artifacts and are responsible for the manuscript,
+its interpretation and these disclosures.
 
 {\small
 \bibliographystyle{unsrtnat}
