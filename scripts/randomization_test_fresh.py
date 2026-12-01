@@ -4,7 +4,7 @@ The bootstrap p values in results.json are tail shares of the bootstrap distribu
 observed effect, which approximate but do not formally test a null hypothesis. This script
 tests H0 "the two systems are exchangeable" directly: in each draw, for every seed pair and
 every test cluster (e-commerce: record, MAiDE-up: hotel) the two systems' predictions are
-swapped with probability 1/2, and the seed-averaged Macro-F1 difference is recomputed.
+swapped with probability 1/2, with one decision per cluster applied to all seed pairs (block permutation), and the seed-averaged Macro-F1 difference is recomputed.
 p = (1 + #{|d*| >= |d_obs|}) / (1 + draws); Holm's correction over the seven primary tests.
 
 Uses the cached predictions written by evaluate_fresh_test.py (no model inference).
@@ -76,9 +76,8 @@ def test(rows, a, b, view, rng):
     extreme = 0
     for _ in range(DRAWS):
         diffs = []
+        m = (rng.random(n_cl) < 0.5)[member]  # one swap decision per cluster, shared by all seed pairs
         for x, y in pairs:
-            swap = rng.random(n_cl) < 0.5
-            m = swap[member]
             diffs.append(mf1(np.where(m, y, x)) - mf1(np.where(m, x, y)))
         if abs(np.mean(diffs)) >= abs(observed) - 1e-12:
             extreme += 1
@@ -105,7 +104,7 @@ def main() -> int:
         out[k]["holm_p"] = v
     OUT.write_text(json.dumps({
         "kind": "fresh_test_paired_approximate_randomization",
-        "null": "systems exchangeable: per seed pair and test cluster (record; MAiDE-up hotel) predictions swapped with probability 1/2",
+        "null": "systems exchangeable: per test cluster (record; MAiDE-up hotel) predictions swapped with probability 1/2, one decision shared by all seed pairs",
         "p_value": "(1 + #{|d*| >= |d_obs|}) / (1 + draws), two-sided; Holm over the seven primary comparisons",
         "cache_sha256": sha256_file(CACHE),
         "code_sha256": sha256_file(Path(__file__)),

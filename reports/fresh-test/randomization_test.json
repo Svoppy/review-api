@@ -1,25 +1,25 @@
 {
   "kind": "fresh_test_paired_approximate_randomization",
-  "null": "systems exchangeable: per seed pair and test cluster (record; MAiDE-up hotel) predictions swapped with probability 1/2",
+  "null": "systems exchangeable: per test cluster (record; MAiDE-up hotel) predictions swapped with probability 1/2, one decision shared by all seed pairs",
   "p_value": "(1 + #{|d*| >= |d_obs|}) / (1 + draws), two-sided; Holm over the seven primary comparisons",
   "cache_sha256": "5cb62d722b1c32484e170190320814874801b8291d438cf5af1e95cd0f879ccb",
-  "code_sha256": "fab97bab3b5e4fcc0d324b409af3f6a0f2a60ec29b379cc907cb0bfa3da90613",
+  "code_sha256": "37159fabf6c2cbc869b07a3faddcde346ae7f6f10d653921a9f18500e4bac09a",
   "comparisons": {
     "repair_xlmr_v2_minus_v1:sentiment_perekrestok": {
       "difference": -0.025384384019089785,
-      "p_randomization": 0.0007,
+      "p_randomization": 0.0043,
       "draws": 9999,
       "clusters": 899,
       "pairs": 3,
-      "holm_p": 0.0042
+      "holm_p": 0.0258
     },
     "repair_xlmr_v2_minus_v1:sentiment_wildberries": {
       "difference": 0.023872317384081576,
-      "p_randomization": 0.0114,
+      "p_randomization": 0.051,
       "draws": 9999,
       "clusters": 901,
       "pairs": 3,
-      "holm_p": 0.057
+      "holm_p": 0.255
     },
     "repair_xlmr_v2_minus_v1:sentiment_rureviews": {
       "difference": 0.15426605929328432,
@@ -31,7 +31,7 @@
     },
     "repair_xlmr_v2_minus_v1:sentiment_maide_binary": {
       "difference": 0.003403763699412717,
-      "p_randomization": 0.8464,
+      "p_randomization": 0.7969,
       "draws": 9999,
       "clusters": 80,
       "pairs": 3,
@@ -39,7 +39,7 @@
     },
     "repair_xlmr_v2_minus_v1:provenance_maide": {
       "difference": 0.004174483364650428,
-      "p_randomization": 0.479,
+      "p_randomization": 0.4953,
       "draws": 9999,
       "clusters": 80,
       "pairs": 3,
@@ -47,7 +47,7 @@
     },
     "matched_mt_minus_st:sentiment_maide_binary": {
       "difference": 0.003546731490878141,
-      "p_randomization": 0.7846,
+      "p_randomization": 0.8451,
       "draws": 9999,
       "clusters": 80,
       "pairs": 3,
@@ -55,11 +55,11 @@
     },
     "matched_mt_minus_st:provenance_maide": {
       "difference": 0.014492916358940641,
-      "p_randomization": 0.1108,
+      "p_randomization": 0.0605,
       "draws": 9999,
       "clusters": 80,
       "pairs": 3,
-      "holm_p": 0.4432
+      "holm_p": 0.255
     }
   },
   "runtime": {
