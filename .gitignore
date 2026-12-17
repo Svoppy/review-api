@@ -37,3 +37,6 @@ Claude outputs/
 # Split data copies are data, not reports
 reports/group-heldout/**/*.jsonl
 .venv-mlx/
+
+# local notes for chat sessions
+docs/DG_2027/CONTEXT_next_chat.md
