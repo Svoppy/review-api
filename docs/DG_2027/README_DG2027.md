@@ -23,7 +23,7 @@
 
 - `ReviewGuard_DG2027.tex` — исходник (IEEEtran, conference, A4)
 - `references.bib` — 26 ссылок (DOI печатаются через поле url)
-- `ReviewGuard_DG2027.pdf` — готовый PDF, 5 страниц
+- `ReviewGuard_DG2027.pdf` — готовый PDF, 6 страниц
 - Сборка: `tectonic ReviewGuard_DG2027.tex` (или pdflatex → bibtex → pdflatex ×2)
 
 Оригинал `../article_improved_en_meirmanova_reviewed_v2.*` не изменён.
@@ -32,10 +32,10 @@
 
 | Требование DG 2027 | Статус |
 |---|---|
-| Только full paper, 4–6 страниц | ✅ 5 страниц |
+| Только full paper, 4–6 страниц | ✅ 6 страниц |
 | Английский язык | ✅ |
 | Стандартный двухколоночный шаблон IEEE, формат A4 | ✅ IEEEtran conference, a4paper, Times |
-| Не меньше 10 ссылок | ✅ 25 |
+| Не меньше 10 ссылок | ✅ 26 |
 | Самоцитирование не больше 20% | ✅ 0% |
 | Не меньше 30% ссылок из Scopus/WoS | 🟡 10 из 26 (38%) при пороге 8: у 4 найдены номера записей Scopus, ещё 6 — по покрытию изданий; см. раздел ниже |
 | Не больше 3 авторов, не больше одного преподавателя | ✅ 1 магистрант + 1 руководитель |
@@ -293,3 +293,14 @@
 - V-A: совет по выбору модели: v2 — когда важны нейтральные, для жалоб не переходить по Macro-F1.
 - Побочные линии RQ3 (multitask/single-task, энкодеры, пробы) сведены в один абзац;
   убраны повторные интервалы из текста.
+
+## Замечания внешней проверки коммита 70999b7 (17.12.2026)
+
+- Пробы: «at most 0.02» уточнено — только для pooled e-commerce и происхождения отзывов,
+  по отдельным источникам до 0.08 (E5 −0.080 и BGE −0.065 на Perekrestok, +0.066 и +0.077 на RuReviews).
+- Абзац «Secondary comparisons» переименован в «Architecture and encoder comparisons»:
+  multitask/single-task входит в семь основных сравнений.
+- «The defect is not specific to our code» → «The underlying risk extends beyond our implementation».
+- V-A: ложные срабатывания на негатив в RuReviews — 181 у v1 и 66 у v2 (среднее по трём сидам,
+  точность 0.607 и 0.756), пересчитано из `predictions_cache.json`.
+- Шапка README: 6 страниц и 26 ссылок.

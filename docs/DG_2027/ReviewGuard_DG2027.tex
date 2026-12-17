@@ -616,7 +616,7 @@ scores average five runs.}
 \label{fig:provenance}
 \end{figure}
 
-\textit{Secondary comparisons.} Neither the training design nor the
+\textit{Architecture and encoder comparisons.} Neither the training design nor the
 encoder changed these conclusions. Multitask XLM-R exceeded the
 single-task arm by 0.014 on provenance and 0.004 on binary sentiment,
 and after Holm's correction neither difference is distinguishable from
@@ -624,7 +624,8 @@ zero (adjusted $p=0.26$ and $1.00$). Other encoders moved pooled e-commerce Macr
 (mBERT $-0.031$, mDeBERTa-v3 $+0.018$), and on v1 mDeBERTa-v3 already
 led TF-IDF by 0.029, so the size of the lead over TF-IDF depends on the
 encoder. Frozen embedding probes differed from fine-tuned XLM-R by at
-most 0.02, and zero-shot detectors reached only 0.55 to 0.56 Macro-F1 on
+most 0.02 on pooled e-commerce sentiment and hotel provenance, though
+by up to 0.08 on single sources, and zero-shot detectors reached only 0.55 to 0.56 Macro-F1 on
 fresh hotel provenance.
 
 \section{Discussion}
@@ -634,7 +635,9 @@ fresh hotel provenance.
 Suppose a team uses negative predictions to route complaints for
 review. The higher Macro-F1 in Table~\ref{tab:fresh} would favour v2.
 Yet among 300 negative RuReviews texts, v2 missed about 94 per run
-compared with 20 for v1. Across the same three seeds, correct neutral
+compared with 20 for v1. It also raised fewer false alarms, about 66
+instead of 181, so the choice depends on whether a missed complaint or
+an extra manual check costs more. Across the same three seeds, correct neutral
 predictions rose from 34 to about 191 of 300, while correct positive
 predictions fell from about 284 to 267. No version dominates. The v2
 model suits uses where neutral reviews matter, such as summarizing mixed
@@ -656,7 +659,7 @@ hold the test reviews fixed.
 
 \subsection{A Protocol for Other Corpora}
 
-The defect is not specific to our code. The public RuReviews file
+The underlying risk extends beyond our implementation. The public RuReviews file
 spells the label \texttt{neautral} and keeps line breaks inside quoted
 fields, so any loader that expects standard label names or one record
 per line can drop the class while a sampling quota still fills.
