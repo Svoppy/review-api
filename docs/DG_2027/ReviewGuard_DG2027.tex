@@ -22,7 +22,12 @@
 \usepackage{makecell}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
-\usepackage{balance}
+
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\definecolor{auditblue}{HTML}{245B83}
+\definecolor{auditteal}{HTML}{27756D}
+\definecolor{auditgray}{HTML}{818994}
 \renewcommand{\IEEEkeywordsname}{Keywords}
 
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
@@ -368,7 +373,7 @@ entities.
 \textit{Effect of the repair.} With configuration, seeds and test fixed,
 training on v2 instead of v1 raised XLM-R Macro-F1 on fresh RuReviews by
 0.154 ($[0.126, 0.181]$; Holm-adjusted $p<0.001$;
-Table~\ref{tab:fresh}). Neutral recall rose from 0.11 to 0.64, while
+Table~\ref{tab:fresh}, Fig.~\ref{fig:fresh-deltas}). Neutral recall rose from 0.11 to 0.64, while
 negative and positive recall fell from 0.93 to 0.69 and from 0.95 to
 0.89; word and character TF-IDF show the same trade-off with smaller
 gains (0.082 and 0.079). On Perekrestok the v2 model was lower by 0.025
@@ -404,10 +409,48 @@ MAiDE-up prov. & 163 & .748 & .748 & .934 & .938 & \makecell{$+.004$\\$[-.010,.0
 \end{tabular}
 \end{table}
 
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    scale only axis, width=0.56\columnwidth, height=3.2cm,
+    xmin=-0.05, xmax=0.19, ymin=0.4, ymax=7.6,
+    xtick={-0.04,0,0.04,0.08,0.12,0.16}, scaled x ticks=false,
+    ytick={1,2,3,4,5,6,7},
+    yticklabels={{MT$-$ST, MAiDE-up sent.},{MT$-$ST, MAiDE-up prov.},
+                 {XLM-R$-$TF-IDF, v2},{XLM-R$-$TF-IDF, v1},
+                 {Repair, e-comm.\ pooled},{Repair, Perekrestok},
+                 {Repair, RuReviews}},
+    xlabel={Macro-F1 difference on the fresh test},
+    xmajorgrids, grid style={gray!20},
+    axis line style={gray!65}, tick style={gray!65},
+    tick label style={font=\footnotesize}, label style={font=\footnotesize},
+    xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+]
+\draw[densely dashed, gray!85] (axis cs:0,0.4) -- (axis cs:0,7.6);
+\draw[auditgray,very thick] (axis cs:-0.023,1) -- (axis cs:0.034,1);
+\draw[auditteal,very thick] (axis cs:0.002,2) -- (axis cs:0.030,2);
+\draw[auditteal,very thick] (axis cs:0.026,3) -- (axis cs:0.058,3);
+\draw[auditgray,very thick] (axis cs:-0.005,4) -- (axis cs:0.028,4);
+\draw[auditteal,very thick] (axis cs:0.040,5) -- (axis cs:0.070,5);
+\draw[auditteal,very thick] (axis cs:-0.043,6) -- (axis cs:-0.009,6);
+\draw[auditteal,very thick] (axis cs:0.126,7) -- (axis cs:0.181,7);
+\addplot[only marks,mark=*,mark size=1.8pt,auditblue] coordinates
+    {(0.004,1) (0.014,2) (0.042,3) (0.011,4) (0.055,5) (-0.025,6) (0.154,7)};
+\end{axis}
+\end{tikzpicture}
+\caption{Paired Macro-F1 differences on the fresh test, 95\% bootstrap
+intervals. Repair: XLM-R v2 minus v1; XLM-R$-$TF-IDF: pooled e-commerce,
+same training snapshot; MT$-$ST: multitask minus single-task. Teal
+intervals exclude zero; neither MT$-$ST difference survives Holm's
+correction.}
+\label{fig:fresh-deltas}
+\end{figure}
+
 \textit{Lead over the lexical baseline.} These comparisons are secondary and
 not adjusted for multiplicity. On the 2,700 fresh e-commerce reviews,
 the interval for the XLM-R advantage over word TF-IDF fitted on the same
-data excluded zero only on v2: the historical checkpoints gave $-0.006$
+data excluded zero only on v2 (Fig.~\ref{fig:fresh-deltas}): the historical checkpoints gave $-0.006$
 ($[-0.021, 0.010]$), the retrained v1 model $+0.011$
 ($[-0.005, 0.028]$) and the v2 model $+0.042$ ($[0.026, 0.058]$). The
 finding is specific to XLM-R: mDeBERTa-v3 trained on v1 already exceeded
@@ -524,17 +567,16 @@ to their own terms.
 
 \section*{Acknowledgment}
 
-Generative AI (Claude, Anthropic) was used to write and run the
-analysis scripts behind all reported results (Sections III--IV) and to
-draft and revise the text of every section, including the abstract and
-the tables; this conference version was condensed from the authors'
-longer manuscript with its assistance. A second system (Codex, OpenAI)
-was used to review the manuscript against the code and data and to write
-and run the post hoc overlap and sensitivity check reported in
-Section~IV-C. The authors checked all numerical claims against the saved
-research artifacts and take full responsibility for the content.
+Generative AI was used as follows: Claude (Anthropic) wrote and ran the
+analysis scripts behind all reported results (Sections III--IV), drafted
+and revised every section, including the abstract, tables and figure,
+and condensed the authors' longer manuscript into this version; Codex
+(OpenAI) checked the manuscript against the code and data and wrote and
+ran the post hoc overlap check in Section~IV-C. The authors checked all
+numerical claims against the saved artifacts and take full
+responsibility for the content.
 
-\balance
+
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
