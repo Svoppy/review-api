@@ -62,29 +62,23 @@ https://orcid.org/0000-0002-3841-3754}
 \pagestyle{empty}
 
 \begin{abstract}
-Review classifiers are often trained on corpora merged from several
-sources whose label rules differ and whose products or users recur
-between training and test. Such properties can change model comparisons
-but are rarely audited. We audited the 30,000-record corpus behind
-ReviewGuard, which combines four sources for review sentiment and for
-telling human-written from AI-generated hotel reviews. A parsing defect
-had left one source with 2 neutral reviews instead of 1,004 while the
-corpus size stayed the same. The original split held out every repeated
-text, yet 64.7 percent of its test records belonged to products or
-hotels seen in training. A language model without fine-tuning on the
-corpus showed seen-versus-unseen gaps of similar size to those of the
-fine-tuned models, so these gaps alone cannot establish memorization.
-Before retraining XLM-RoBERTa under matched settings, we froze a test of
-2,863 reviews. Where available, we excluded previously observed product
-identifiers, hotel names and author strings; for one source, only texts
-could be screened. Training on the repaired corpus
-raised Macro-F1 on the affected source by 0.154. On e-commerce
-sentiment, XLM-RoBERTa showed a clear advantage over a word TF-IDF
-baseline only on the repaired corpus, with a Macro-F1 gain of 0.042. Detection of AI-generated hotel reviews stayed at a Macro-F1 of 0.93 to
-0.94,
-and multitask training gave no reliable gain over single-task training.
-We summarize the checks as a protocol for multi-source corpora with
-partial labels.
+A corpus can keep its size and have no repeated texts across splits
+even when a parser loses an entire class of labels in one source. We
+audited two versions of ReviewGuard, a multilingual corpus of 30,000
+reviews from four sources with sentiment labels; the hotel source also
+labels human versus AI authorship. In the original version, v1, a
+parsing error left only two neutral RuReviews records, both spurious;
+the repaired version, v2, has 1,004 at the same sample size. In the
+historical test, 64.7 percent of reviews shared a product or hotel name
+with training data, and a model without fine-tuning showed a similar
+familiarity gap, so the gap alone does not prove memorization. On a
+fresh test of 2,863 reviews, frozen before retraining, XLM-RoBERTa
+trained on v2 gained 0.154 Macro-F1 on RuReviews. Across three runs it
+recognized about 191 of 300 neutral reviews, up from 34, but only 206
+of 300 negative reviews, down from about 280. Builders of multi-source
+corpora should therefore count labels per source, track recurring
+entities across partitions and report per-class errors alongside
+average scores.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -107,63 +101,56 @@ machine-generated text detection, evaluation validity
 \node[stage=auditgray, right=of src] (snap) {\textbf{Two snapshots}\\30,000 records each\\v1: legacy parser\\v2: repaired parser};
 \node[stage=auditteal, right=of snap] (aud) {\textbf{Corpus audit}\\label support per source, record-level join (RQ1)};
 \node[stage=auditteal, right=of aud] (spl) {\textbf{Split audit}\\text overlap, entity recurrence, seen vs.\ unseen with zero-shot control (RQ2)};
-\node[stage=auditblue, right=of spl] (fr) {\textbf{Frozen fresh test}\\2,863 reviews, new entities, digests before training};
-\node[stage=auditblue, right=of fr] (tr) {\textbf{Matched retraining}\\TF-IDF, XLM-R MT/ST, encoder and zero-shot controls};
+\node[stage=auditblue, right=of spl] (fr) {\textbf{Frozen fresh test}\\2,863 reviews, unseen keys where available};
+\node[stage=auditblue, right=of fr] (tr) {\textbf{Model evaluation}\\matched runs, historical models and controls};
 \node[stage=auditblue, right=of tr] (cmp) {\textbf{Paired comparisons}\\bootstrap, randomization test, Holm (RQ3)};
 \foreach \a/\b in {src/snap,snap/aud,aud/spl,spl/fr,fr/tr,tr/cmp} \draw[arr] (\a) -- (\b);
 \draw[decorate,decoration={brace,amplitude=4pt,mirror},gray!70] ([yshift=-3pt]src.south west) -- node[lab,below=4pt]{data} ([yshift=-3pt]snap.south east);
 \draw[decorate,decoration={brace,amplitude=4pt,mirror},gray!70] ([yshift=-3pt]aud.south west) -- node[lab,below=4pt]{audits of the existing corpus and split} ([yshift=-3pt]spl.south east);
 \draw[decorate,decoration={brace,amplitude=4pt,mirror},gray!70] ([yshift=-3pt]fr.south west) -- node[lab,below=4pt]{new evaluation under matched settings} ([yshift=-3pt]cmp.south east);
 \end{tikzpicture}
-\caption{Study workflow. Both corpus snapshots are audited first; the
-fresh entity-disjoint test is frozen before any model compared on it is
-trained.}
+\caption{Study workflow. We froze the fresh test before retraining. RuReviews lacks entity identifiers, so we screened its records by source row and text.}
 \label{fig:workflow}
 \end{figure*}
 
-In the 30,000-record corpus behind ReviewGuard, one source contributed 2
-neutral reviews out of 3,000, while the corpus size stayed at 30,000 and
-no aggregate check flagged the loss. A review classifier learns from the labels its corpus provides. In a
-corpus assembled from several sources, a sentiment label can be a
-rating bucket, an automatically assigned class or a binary polarity
-tag, and the scores depend on how these labels were created and
-sampled. A second issue arises at evaluation: grouping identical texts
-protects the test from exact repeats, while the same hotels, products
-or users can still occur in training and test.
+A team assembling a review corpus might check that each source
+contributes its quota and that no test text appears in training.
+ReviewGuard passed both checks. Yet one source contributed 3,000
+records without a single correctly parsed neutral label. A second
+problem remained even after grouping identical texts. Different
+reviews could describe a product the model had already encountered.
 
 We examine both issues in ReviewGuard, which uses XLM-RoBERTa
 (XLM-R)~\cite{conneau2020xlmr} to predict review sentiment and text
 provenance, that is, whether a hotel review in MAiDE-up~\cite{ignat2025maide}
 was written by a human or generated by AI. Only MAiDE-up carries both
-labels; the three e-commerce sources carry sentiment only. All 23,000
+labels. The three e-commerce sources carry sentiment only. All 23,000
 e-commerce reviews are Russian and all 6,266 non-Russian texts come from
 the hotel source, so language, domain and label scheme vary together.
-The study concerns how such a corpus is assembled and evaluated, not
-cross-lingual transfer.
+This design limits what we can infer about cross-lingual transfer.
 
-The contribution is an audit whose findings change concrete evaluation
-decisions. The corpus kept its size while a parser defect nearly
-removed the neutral class from one source; a split that held out every
-repeated text still left 64.7\% of test records attached to familiar
-entities; and a fresh entity-disjoint test, frozen before training,
-shows which model comparisons survive once both problems are removed,
-including a Macro-F1 gain of 0.154 from the repair on the affected
-source.
-Three research questions (RQ) structure the paper (Fig.~\ref{fig:workflow}):
+To assess what these checks missed, we compared two versions of the
+corpus and evaluated the resulting models on the same new reviews.
+We also tested whether a model with no ReviewGuard fine-tuning showed
+a similar gap between familiar and unfamiliar groups.
+
+Three research questions (RQ) lead from a hidden defect through the
+limits of the original evaluation to a repeated experiment
+(Fig.~\ref{fig:workflow}):
 \begin{itemize}
 \item RQ1: What does a per-source audit of label support reveal that the
 overall corpus size conceals?
-\item RQ2: Which train--test dependencies remain after text-level
-grouping, and do they affect the historical scores?
+\item RQ2: Which products, hotel names and author strings recur across
+partitions, and how do scores vary with recurrence?
 \item RQ3: Which model conclusions change under matched retraining and
-a fresh entity-disjoint test?
+a common test screened for overlap?
 \end{itemize}
 
 \section{Related Work}
 
 \textit{Documentation and leakage.} Datasheets and data statements ask
 creators to record how instances and labels were produced
-\cite{gebru2021datasheets,bender2018datastatements}; we apply this idea
+\cite{gebru2021datasheets,bender2018datastatements}. We apply this idea
 to two versions of one corpus. Leakage occurs when information about the
 test target reaches training through data or protocol
 \cite{kaufman2012leakage} and has been traced across many applied
@@ -185,95 +172,97 @@ target by how the text was produced~\cite{ignat2025maide}, and MAGE
 studies machine-generated text under domain and generator shift
 \cite{li2024mage}.
 
-\textit{Position.} Each check used here has precedents; we propose no new
-one. The contribution is to apply them to two versions of a multi-source
-corpus with partial labels and to measure how each changes an
-evaluation decision.
+\textit{Contribution.} We combine these checks to trace a change in
+source labels through training and evaluation. Testing both versions
+on the same reviews lets us measure how corpus construction changes
+the relative performance of two classifiers.
 
 \section{Methodology}
 
 
 \subsection{Corpus and Labels}
 
-Each corpus snapshot holds 30,000 records sampled without replacement
-from four public sources with fixed quotas (seed 42): Perekrestok
+We sampled 30,000 records without replacement per version (seed 42).
+The four public sources had fixed quotas. Perekrestok
 (10,000)~\cite{perekrestok}, Wildberries (10,000)~\cite{wildberries},
 RuReviews (3,000)~\cite{rureviews} and MAiDE-up (7,000, of which 3,500
-human-written and 3,500 AI-generated)~\cite{ignat2025maide}. Perekrestok
+human-written and 3,500 AI-generated)~\cite{ignat2025maide} contributed
+the same counts to each version. Perekrestok
 and Wildberries ratings of 1--2, 3 and 4--5 map to negative, neutral and
-positive; RuReviews and MAiDE-up keep their source labels (MAiDE-up
-sentiment is binary). The quotas define a benchmark and do not estimate
+positive. For RuReviews and MAiDE-up we use the supplied labels.
+MAiDE-up sentiment is binary. The quotas define a benchmark and do not estimate
 prevalence on the platforms.
 
-The original RuReviews parser accumulated lines until it recognized a
-label and did not recognize the source spelling \texttt{neautral}, so
-text from such rows was appended to neighbouring records. The repaired
-loader parses the tab-separated export with quoted multiline fields and
-maps the spelling to \textit{neutral}. The repaired snapshot (v2) was
-sampled with the same quotas as the original (v1).
+The original RuReviews loader read physical lines until it recognized
+a label. It missed the source spelling \texttt{neautral} and merged rows.
+When a field contained a number, the loader could interpret it as a
+rating. To trace each neutral assignment, we replayed the loader and
+checked its stopping position against the boundaries of the quoted
+tab-separated records. The repaired loader respects multiline fields and
+maps \texttt{neautral} to \textit{neutral}. We call the original snapshot v1 and the repaired one v2.
 
 \subsection{Snapshot Comparison and Split Audits}
 
-For each source we compare class counts across snapshots and join
-records by source-scoped identifier to compare their full parsed
-contents. The historical 80/10/10 split groups identical normalized
-texts (case-folded, whitespace collapsed) before assigning groups to
-partitions. For each pair of partitions the audit intersects record
-identifiers, exact texts and normalized texts, and between training and
-test it intersects source-scoped grouping keys: product identifiers for
-retail reviews, hotel names for hotel reviews and, for Perekrestok only,
-the author string supplied by the source (RuReviews has none). Author
-strings and hotel names can merge distinct entities or split one entity
-across spellings, so these keys approximate entities rather than
-identify them.
+We counted labels by source and joined the snapshots on source and
+record identifier to check for changes in any field. The historical
+80/10/10 split groups identical texts after case folding and whitespace
+normalization. We checked every pair of partitions for common record
+identifiers, exact texts and normalized texts.
+
+We then compared training and test records by product identifier for
+retail reviews and by hotel name for MAiDE-up. For Perekrestok we also
+compared the supplied author strings. A name can refer to several
+people or hotels, and spelling variants can split one entity across
+keys. RuReviews provides neither product nor author identifiers.
 
 \subsection{Seen-Versus-Unseen Analysis With a Zero-Shot Control}
 
 We re-scored the 15 saved v1 XLM-R checkpoints (five seeds each of a
 multitask and two single-task configurations) and a term frequency--inverse document frequency (TF-IDF) baseline on
 the historical test, reproducing the archived scores. A test record is
-\textit{seen} if its identifier occurs in training; product (or
-hotel) recurrence and author recurrence are analysed separately. As in the
+\textit{seen} if its grouping key occurs in training. We assessed product or
+hotel recurrence separately from author recurrence. As in the
 historical reports, sentiment here is three-class Macro-F1 for every
-source, including MAiDE-up, which has no neutral reviews; on the fresh
+source, including MAiDE-up, which has no neutral reviews. On the fresh
 test MAiDE-up sentiment is binary, so the two scales are not directly
 comparable. We report seen-minus-unseen Macro-F1 within each source and
 pooled, with 95\% intervals from 2,000 bootstrap replicates that
 resample entities. A gap can come from memorization or from the seen and
 unseen strata differing in class mix or style. We therefore score the
-same strata with systems not fine-tuned on ReviewGuard: the zero-shot
-language model Qwen2.5-7B-Instruct~\cite{qwen2025qwen25} for sentiment
-and the zero-shot detectors Fast-DetectGPT~\cite{bao2024fastdetectgpt}
-and Binoculars~\cite{hans2024binoculars} for provenance. For the two
-detectors, only the decision threshold was selected by maximizing Macro-F1 on the v1
-validation set. A gap of similar size for these systems shows that
-differences between the strata can produce such a gap; Qwen2.5 may
-still have seen the public texts during pre-training.
+same strata with three systems that received no ReviewGuard
+fine-tuning. We used Qwen2.5-7B-Instruct~\cite{qwen2025qwen25} for
+sentiment and Fast-DetectGPT~\cite{bao2024fastdetectgpt} and
+Binoculars~\cite{hans2024binoculars} for provenance. For each detector
+we chose the threshold maximizing v1 validation Macro-F1. A similar gap
+in a control would weaken a memorization explanation. Qwen2.5 may
+still have seen public reviews during pre-training.
 
-\subsection{Fresh Entity-Disjoint Test}
+\subsection{Fresh Test and Overlap Screening}
 
-Before training any of the new models scored on it, we built and froze a
-test of 2,863 reviews from the unused parts of the source pools. For
-Perekrestok, Wildberries and MAiDE-up, a candidate was excluded if its
-grouping key (product, hotel name, or Perekrestok author string) or its
-normalized text occurred in any of 16 corpus files used by earlier
-project models, or if it contained, or was contained in, a text of at
-least three tokens from those files. Perekrestok and Wildberries contribute one
-review per eligible product, at most 400 per class (899 and 901
-reviews). RuReviews has no grouping keys; its component reuses a
-900-review holdout screened for source-row overlap, exact matches and
-candidates contained in earlier texts, so a candidate may still contain
-a complete shorter earlier review. MAiDE-up contributes all 163 screened reviews
-of 80 unexposed hotel names (78 human, 85 AI-generated; 30 negative and 133 positive), mostly in Chinese
-and Turkish. Files, screening code and analysis plan were frozen with
-cryptographic digests before training.
+We froze 2,863 reviews, the screening code and the analysis plan with
+cryptographic digests before retraining. We screened Perekrestok,
+Wildberries and MAiDE-up against 16 corpus files used by earlier models.
+We excluded matches on any available key or normalized text. We also
+excluded a review if one text contained the other in full, with a minimum
+match length of three tokens.
+
+We retained one review per eligible product, up to 400 per class,
+yielding 899 Perekrestok and 901 Wildberries reviews. MAiDE-up supplied
+163 reviews under 80 unseen hotel names, mostly in Chinese and Turkish.
+Of these, 78 were human-written and 85 AI-generated. Sentiment was
+negative for 30 and positive for 133.
+
+For RuReviews we reused a 900-review holdout. Screening excluded
+overlapping source rows, exact matches and candidates contained in
+earlier texts. We did not check whether a candidate contained an
+earlier, shorter review.
 
 \subsection{Models and Statistics}
 
 The baseline is a class-balanced logistic regression on word TF-IDF
 unigrams and bigrams, fitted separately per task. The Transformer uses
 XLM-R base with two task-specific multilayer perceptron (MLP) heads on the first-token
-representation; an absent label contributes no loss term. All XLM-R
+representation. An absent label contributes no loss term. All XLM-R
 runs use maximum length 192 tokens, AdamW with learning rate
 $2\times10^{-5}$ and weight decay 0.01, batch size 2 with four-step
 gradient accumulation, linear warm-up over 10\% of steps and
@@ -282,23 +271,22 @@ were trained for the fresh test, each with seeds 11, 21 and
 42. In the \textit{repair comparison} the same multitask configuration
 is trained on v1 and on v2 (two epochs, final-step checkpoint). In the
 \textit{architecture comparison} multitask and single-task XLM-R share
-heads, sampler, schedule and checkpoint rule (three epochs, final step); the 7,000 MAiDE-up
-records with both labels were split by hotel into 5,683 training, 602
-validation and 715 held-out reviews, and both arms were trained on the
-same training partition and scored on the fresh test.
+heads, sampler, schedule and checkpoint rule (three epochs, final step). The 7,000 MAiDE-up
+records with both labels were split by hotel name into 5,683 training, 602
+validation and 715 held-out reviews; both arms were trained only on
+this MAiDE-up partition and scored on the fresh test.
 
-Control systems test whether the conclusions depend on the encoder:
-mBERT~\cite{devlin2019bert} and mDeBERTa-v3~\cite{he2023debertav3}
+To test dependence on the encoder, we also used mBERT~\cite{devlin2019bert} and mDeBERTa-v3~\cite{he2023debertav3}
 fine-tuned with the repair configuration, and frozen
 multilingual-e5~\cite{wang2024e5} and BGE-M3~\cite{chen2024bgem3}
 embedding probes.
 
 The primary metric is Macro-F1. E-commerce components use three-class
-Macro-F1, MAiDE-up sentiment binary and provenance two-class Macro-F1.
+Macro-F1; MAiDE-up sentiment and provenance use binary Macro-F1.
 Each primary comparison averages differences over three paired training
 seeds, with a 95\% percentile interval from 2,000 bootstrap replicates. Hypothesis tests
-use a paired approximate randomization test with 9,999 draws; MAiDE-up
-reviews are resampled and permuted by hotel. Holm's correction covers
+use a paired approximate randomization test with 9,999 draws. MAiDE-up
+reviews are resampled and permuted by hotel name. Holm's correction covers
 seven primary comparisons (the repair on five component views, the
 architecture on two MAiDE-up views). A two-level bootstrap that also
 resamples seed pairs serves as a sensitivity check. Hotel-level
@@ -310,13 +298,12 @@ the frozen plan.
 
 \subsection{RQ1: A Class Defect Hidden by Constant Corpus Size}
 
-The raw RuReviews export has 30,000 entries per class. The legacy loader
-produced 60,602 records with 57 neutral labels; the repaired loader
-produces 89,999 non-empty records (one positive entry is empty) with
-30,000 neutral labels
-(Fig.~\ref{fig:loader}). In the historical
-sample, 19 texts still contain the literal label token and the longest
-spans 12,778 characters, which links the shortfall to text parsing.
+The raw export contains 30,000 entries per class. Replaying the legacy
+loader reproduced all 60,602 output records. Every one of its 57
+neutral assignments came from a number inside a review. The loader
+recognized none of the original neutral labels (Fig.~\ref{fig:loader}).
+The repaired loader recovered all 30,000 and produced 89,999 non-empty
+records after skipping one empty positive review.
 
 \begin{figure}[!t]
 \centering
@@ -342,20 +329,22 @@ spans 12,778 characters, which links the shortfall to text parsing.
 \legend{All records, Neutral labels}
 \end{axis}
 \end{tikzpicture}
-\caption{Records and neutral labels read from the full RuReviews export.
-The legacy loader merged neutral rows into neighbouring records, so
-57 of 30,000 neutral labels survived.}
+\caption{RuReviews before sampling. The 57 neutral labels in the legacy
+output were parsing errors. The repaired loader recovered all 30,000
+source labels for that class.}
 \label{fig:loader}
 \end{figure}
 
 Table~\ref{tab:support} compares class support at fixed quotas. All
 27,000 records outside RuReviews are identical in both snapshots by
 identifier and full content. The RuReviews sample now contains 1,004
-neutral reviews (33.5\%) instead of 2 (0.07\%), and the historical
-RuReviews test slice contained no neutral review at all. An auxiliary
+records labelled neutral (33.5\%) compared with 2 (0.07\%) in v1.
+Neither of the two spurious labels reached the v1 test partition. An auxiliary
 field, \texttt{authenticity\_subtype}, tags all 7,000 hotel records as
-AI-generated, including the 3,500 human-written ones; the classifier
-uses a separate label, so the target is unaffected.
+AI-generated, including the 3,500 human-written ones. The classifier
+uses a separate label, so the target is unaffected. The defect was
+visible only per source. RQ2 asks whether a split that passed every
+text check still tied the test to training.
 
 \begin{table}[!t]
 \centering
@@ -378,15 +367,16 @@ Total       & 30,000 & 7,103 / 2,030 / 20,867 & 6,646 / 3,032 / 20,322 \\
 
 \subsection{RQ2: Entity Recurrence Behind a Clean Text Split}
 
-Both splits pass the text checks: record-identifier, exact-text and
-normalized-text overlap between all partitions are zero, because every
-repeated text stays within one partition. Entities, however, recur. The
-historical split shares 1,438 product identifiers or hotel names and 187
-author strings between training and test; 1,948 of the 3,012 test
-records (64.7\%) have a product or hotel name seen in training and 715
-of the 1,014 Perekrestok records a seen author string (Fig.~\ref{fig:recurrence}). Regenerating the split after the repair also moved 5,239 of the
-27,000 unchanged records to another partition, so scores on the v1 and
-v2 test partitions cannot be subtracted.
+In both versions, record identifiers, exact texts and normalized texts
+were disjoint across partitions. Yet the historical training and test
+sets shared 1,438 product identifiers or hotel names and 187 author
+strings. A product or hotel name recurred in 1,948 of 3,012 test
+records (64.7\%). A familiar author string appeared in 715 of 1,014
+Perekrestok records (Fig.~\ref{fig:recurrence}).
+
+Regenerating the split moved 5,239 of 27,000 unchanged records
+between partitions. A direct comparison of the two historical test
+scores would therefore mix model changes with changes in test cases.
 
 \begin{figure}[!t]
 \centering
@@ -417,28 +407,24 @@ hotel name or author string that also occurs in training.}
 \label{fig:recurrence}
 \end{figure}
 
-Table~\ref{tab:seen} shows whether recurrence affected the historical
-scores. Pooled over sources, multitask XLM-R scores 0.057 higher on seen
+Table~\ref{tab:seen} compares scores on familiar and unfamiliar groups. Pooled over sources, multitask XLM-R scores 0.057 higher on seen
 records, but within each source its differences lie between $-0.011$
-and $+0.000$ for products, with every interval including zero. Qwen2.5,
+and $0.000$ for products, with every interval including zero. Qwen2.5,
 without fine-tuning on ReviewGuard, shows a larger pooled gap ($+0.075$)
 and the same near-zero within-source pattern, as well as a Perekrestok
 author-string gap of $+0.096$. The pooled gap is thus consistent with the
-different source mix of the two strata, and the author-level gaps of the
-fine-tuned systems are of the same order as the zero-shot one. The gaps
-alone therefore cannot establish whether the fine-tuned models memorized
-entities, and a small memorization effect cannot be excluded.
+different source mix of the two strata. Author-string gaps of the
+fine-tuned XLM-R systems range from $+0.074$ to $+0.178$, against
+$+0.096$ for the zero-shot model, so the gaps cannot establish
+memorization, but a small author-level effect cannot be excluded.
 
-The lexical model differs. TF-IDF provenance is 0.265 higher on
-seen hotels, above both zero-shot detectors (Fast-DetectGPT $+0.157$,
-Binoculars $+0.071$), and its MAiDE-up sentiment gap ($+0.156$) exceeds
-the zero-shot one ($+0.028$). On the fresh test, where all hotels are
-new, TF-IDF provenance falls from 0.90 to 0.75, whereas XLM-R stays at
-0.93--0.94 (Table~\ref{tab:fresh}). The two hotel strata, however, also differ in language: Chinese
-reviews make up 26 of 40 records with unseen hotel names but 47 of 660
-with seen names (103 of 163 on the fresh test). The word TF-IDF gap
-therefore cannot isolate the effect of hotel familiarity from the
-language mix; character TF-IDF reaches 0.883 on fresh provenance.
+Word TF-IDF shows a larger gap for hotel provenance ($+0.265$) than
+Fast-DetectGPT ($+0.157$) or Binoculars ($+0.071$). Language complicates
+the comparison. Chinese accounts for 26 of 40 reviews with unseen hotel
+names and only 47 of 660 with familiar names. On the fresh test, 103
+of 163 reviews are in Chinese. We cannot separate familiarity from
+language mix. The choice of features also matters. Character TF-IDF
+scores 0.883 on fresh provenance, compared with 0.748 for word TF-IDF.
 
 \begin{table}[!t]
 \centering
@@ -452,14 +438,14 @@ Slice & \makecell{Seen /\\unseen} & TF-IDF & \makecell{MT XLM-R\\(5 seeds)} & \m
 \multicolumn{5}{@{}l}{\textit{Sentiment, product identifier (hotel name for MAiDE-up)}} \\
 Pooled      & 1,948/766 & \makecell{$+0.047$\\$[-.006,.100]$} & \makecell{$+0.057$\\$[.013,.103]$} & \makecell{$+0.075$\\$[.032,.116]$} \\
 Perekrestok & 606/408   & \makecell{$-0.063$\\$[-.179,.052]$} & \makecell{$-0.011$\\$[-.110,.087]$} & \makecell{$-0.025$\\$[-.093,.041]$} \\
-Wildberries & 682/318   & \makecell{$+0.003$\\$[-.074,.082]$} & \makecell{$+0.000$\\$[-.065,.066]$} & \makecell{$+0.004$\\$[-.055,.062]$} \\
+Wildberries & 682/318   & \makecell{$+0.003$\\$[-.074,.082]$} & \makecell{$0.000$\\$[-.065,.066]$} & \makecell{$+0.004$\\$[-.055,.062]$} \\
 MAiDE-up    & 660/40    & \makecell{$+0.156$\\$[.056,.269]$}  & \makecell{$-0.005$\\$[-.041,.054]$} & \makecell{$+0.028$\\$[-.039,.125]$} \\
 \multicolumn{5}{@{}l}{\textit{Sentiment, author string}} \\
 Perekrestok & 715/299   & \makecell{$+0.057$\\$[-.102,.200]$} & \makecell{$+0.074$\\$[-.027,.181]$} & \makecell{$+0.096$\\$[.030,.162]$} \\
 \multicolumn{5}{@{}l}{\textit{Provenance, hotel name}} \\
 MAiDE-up    & 660/40    & \makecell{$+0.265$\\$[.105,.431]$}  & \makecell{$+0.035$\\$[-.028,.123]$} & \makecell{$+0.157$\\$[.004,.325]$} \\
 \bottomrule
-\multicolumn{5}{@{}p{0.96\columnwidth}@{}}{\footnotesize Zero-shot: Qwen2.5-7B for sentiment, Fast-DetectGPT for provenance. MT: multitask. Sentiment is three-class for all sources. RuReviews has no identifiers. Brackets: 95\% entity-cluster bootstrap intervals.}
+\multicolumn{5}{@{}p{0.96\columnwidth}@{}}{\footnotesize Zero-shot: Qwen2.5-7B for sentiment, Fast-DetectGPT for provenance. MT: multitask. Sentiment is three-class for all sources. RuReviews lacks entity identifiers. Brackets: 95\% entity-cluster bootstrap intervals.}
 \end{tabular}
 \end{table}
 
@@ -469,22 +455,27 @@ On the historical test both XLM-R configurations exceeded TF-IDF (the
 multitask model by 0.055 on sentiment and 0.053 on provenance), and
 multitask and single-task training did not differ reliably. Given RQ2,
 these comparisons describe held-out texts about mostly familiar
-entities.
+entities. The fresh test addresses both problems, with entity screening
+where grouping keys exist.
 
-\textit{Effect of the repair.} With configuration, seeds and test fixed,
-training on v2 instead of v1 raised XLM-R Macro-F1 on fresh RuReviews by
-0.154 ($[0.126, 0.181]$; Holm-adjusted $p<0.001$;
-Table~\ref{tab:fresh}). Neutral recall rose from 0.11 to 0.64 (Fig.~\ref{fig:recall}), while
-negative and positive recall fell from 0.93 to 0.69 and from 0.95 to
-0.89; word and character TF-IDF show the same trade-off with smaller
-gains (0.082 and 0.079). On Perekrestok the v2 model was lower by 0.025
-($[-0.043, -0.009]$; adjusted $p=0.026$), and the decrease stays below
-zero when seed pairs are resampled ($[-0.048, -0.002]$). Because the
-regenerated split also moved records of other sources, this small
-decrease cannot be attributed to the repair alone. The other views
-changed by less than 0.025 with intervals including zero. In a post hoc
+\textit{Comparing corpus versions.} With the same model settings, seeds
+and test reviews, XLM-R trained on v2 gained 0.154 Macro-F1 on RuReviews
+(95\% interval $[0.126,0.181]$, Holm-adjusted $p<0.001$,
+Table~\ref{tab:fresh}). This difference includes changes in sampling
+and training membership. Because 5,239 records outside RuReviews
+changed partitions, the comparison cannot isolate the parser's effect.
+
+Neutral recall rose from 0.11 to 0.64 (Fig.~\ref{fig:recall}).
+Negative recall fell from 0.93 to 0.69 and positive recall from 0.95 to
+0.89. Word and character TF-IDF showed the same trade-off with smaller
+Macro-F1 gains (0.082 and 0.079). On Perekrestok, XLM-R lost 0.025
+($[-0.043,-0.009]$, adjusted $p=0.026$). Resampling seed pairs gave
+$[-0.048,-0.002]$. The other three primary v2 versus v1 comparisons
+had intervals including zero.
+
+In a post hoc
 check, 28 of the 900 RuReviews test records contained a complete earlier
-text of three to five tokens; excluding them changed the RuReviews gain
+text of three to five tokens. Excluding them changed the RuReviews gain
 from 0.154 to 0.155 ($[0.125, 0.185]$) and the pooled e-commerce
 advantage of v2-trained XLM-R over word TF-IDF from 0.042 to 0.043.
 
@@ -514,14 +505,14 @@ advantage of v2-trained XLM-R over word TF-IDF from 0.042 to 0.043.
 \end{axis}
 \end{tikzpicture}
 \caption{Per-class recall on the 900 fresh RuReviews texts for models
-trained on v1 and on v2 (XLM-R: multitask, mean of three seeds). The
-repair restores the neutral class at some cost to the polar classes.}
+trained on v1 and v2. XLM-R scores average three multitask runs. The
+v2 models identify more neutral reviews but fewer negative and positive ones.}
 \label{fig:recall}
 \end{figure}
 
 \begin{table}[!t]
 \centering
-\caption{Macro-F1 on the Fresh Entity-Disjoint Test}
+\caption{Macro-F1 on the Fresh Test Screened for Overlap}
 \label{tab:fresh}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lrccccc@{}}
@@ -531,13 +522,13 @@ repair restores the neutral class at some cost to the polar classes.}
 View & $n$ & v1 & v2 & v1 & v2 & \makecell{$\Delta$ XLM-R\\(v2 $-$ v1)} \\
 \midrule
 Perekrestok & 899 & .599 & .582 & .641 & .616 & \makecell{$-.025$\\$[-.043,-.009]$} \\
-Wildberries & 901 & .657 & .645 & .653 & .677 & \makecell{$+.024$\\$[-.000,.048]$} \\
+Wildberries & 901 & .657 & .645 & .653 & .677 & \makecell{$+.024$\\$[.000,.048]$} \\
 RuReviews   & 900 & .586 & .668 & .583 & .738 & \makecell{$\mathbf{+.154}$\\$[.126,.181]$} \\
 E-comm.\ pooled & 2,700 & .623 & .646 & .634 & .689 & \makecell{$+.055$\\$[.040,.070]$} \\
 MAiDE-up sent. & 163 & .578 & .573 & .883 & .886 & \makecell{$+.003$\\$[-.016,.022]$} \\
 MAiDE-up prov. & 163 & .748 & .748 & .934 & .938 & \makecell{$+.004$\\$[-.010,.018]$} \\
 \bottomrule
-\multicolumn{7}{@{}p{0.96\columnwidth}@{}}{\footnotesize XLM-R: multitask, mean over seeds 11, 21, 42. Sentiment is three-class except MAiDE-up (binary). Brackets: 95\% bootstrap intervals over test records (hotels for MAiDE-up).}
+\multicolumn{7}{@{}p{0.96\columnwidth}@{}}{\footnotesize XLM-R: multitask, mean over seeds 11, 21, 42. Sentiment is three-class except MAiDE-up (binary). Brackets: 95\% bootstrap intervals over test records (hotel names for MAiDE-up).}
 \end{tabular}
 \end{table}
 
@@ -551,8 +542,8 @@ MAiDE-up prov. & 163 & .748 & .748 & .934 & .938 & \makecell{$+.004$\\$[-.010,.0
     ytick={1,2,3,4,5,6,7},
     yticklabels={{MT$-$ST, MAiDE-up sent.},{MT$-$ST, MAiDE-up prov.},
                  {XLM-R$-$TF-IDF, v2},{XLM-R$-$TF-IDF, v1},
-                 {Repair, e-comm.\ pooled},{Repair, Perekrestok},
-                 {Repair, RuReviews}},
+                 {v2$-$v1, e-comm.\ pooled},{v2$-$v1, Perekrestok},
+                 {v2$-$v1, RuReviews}},
     xlabel={Macro-F1 difference on the fresh test},
     xmajorgrids, grid style={gray!20},
     axis line style={gray!65}, tick style={gray!65},
@@ -571,27 +562,32 @@ MAiDE-up prov. & 163 & .748 & .748 & .934 & .938 & \makecell{$+.004$\\$[-.010,.0
     {(0.004,1) (0.014,2) (0.042,3) (0.011,4) (0.055,5) (-0.025,6) (0.154,7)};
 \end{axis}
 \end{tikzpicture}
-\caption{Paired Macro-F1 differences on the fresh test, 95\% bootstrap
-intervals. Repair: XLM-R v2 minus v1; XLM-R$-$TF-IDF: pooled e-commerce,
-same training snapshot; MT$-$ST: multitask minus single-task. Teal
-intervals exclude zero; neither MT$-$ST difference survives Holm's
-correction.}
+\caption{Selected paired Macro-F1 differences with 95\% bootstrap
+intervals. The first three rows compare XLM-R across versions. The next
+two compare models on pooled e-commerce reviews. MT and ST denote
+multitask and single-task training. Teal intervals exclude zero. Neither
+MT versus ST result survives Holm's correction.}
 \label{fig:fresh-deltas}
 \end{figure}
 
-\textit{Lead over the lexical baseline.} These comparisons are secondary and
-not adjusted for multiplicity. On the 2,700 fresh e-commerce reviews,
-the interval for the XLM-R advantage over word TF-IDF fitted on the same
-data excluded zero only on v2 (Fig.~\ref{fig:fresh-deltas}): the historical checkpoints gave $-0.006$
-($[-0.021, 0.010]$), the retrained v1 model $+0.011$
-($[-0.005, 0.028]$) and the v2 model $+0.042$ ($[0.026, 0.058]$). The
-finding is specific to XLM-R: mDeBERTa-v3 trained on v1 already exceeded
-TF-IDF by 0.029 ($[0.012, 0.046]$). On
+\textit{How much did the lead over TF-IDF change?} On the same 2,700
+e-commerce reviews, the XLM-R lead over word TF-IDF was $+0.011$
+($[-0.005,0.028]$) for v1 and $+0.042$ ($[0.026,0.058]$) for v2
+(Fig.~\ref{fig:fresh-deltas}). We directly compared these margins in
+an exploratory analysis. In each of 10,000 paired bootstrap draws, we
+resampled the same reviews for all four systems and subtracted the v1
+margin from the v2 margin. The increase was $+0.031$ (95\% percentile
+interval $[0.013,0.049]$). Also resampling the three matched seed pairs
+gave $[0.012,0.051]$. These secondary comparisons have no adjustment
+for multiple testing.
+
+The pattern depends on the encoder. On v1, mDeBERTa-v3 already led
+TF-IDF by 0.029 ($[0.012,0.046]$). On
 hotel provenance the historical multitask model kept a large lead
-($+0.197$, $[0.132, 0.263]$): its fresh score of 0.944 is close to its
+($+0.197$, $[0.132, 0.263]$). Its fresh score of 0.944 is close to its
 historical 0.953, whereas TF-IDF fell from 0.90 to 0.75
 (Fig.~\ref{fig:provenance}). This result
-rests on 163 reviews from 80 hotels.
+rests on 163 reviews from 80 hotel names.
 
 \begin{figure}[!t]
 \centering
@@ -616,8 +612,8 @@ rests on 163 reviews from 80 hotels.
 \end{axis}
 \end{tikzpicture}
 \caption{Hotel provenance for the same v1-trained models on the
-historical test and on the fresh test with unseen hotel names (XLM-R:
-mean of five seeds).}
+historical test and the fresh test with unseen hotel names. XLM-R
+scores average five runs.}
 \label{fig:provenance}
 \end{figure}
 
@@ -630,127 +626,121 @@ resampling the provenance interval widens to $[-0.013, 0.043]$.
 
 \textit{Control systems.} Changing the encoder moved pooled e-commerce
 Macro-F1 by up to 0.031 (mBERT $-0.031$, mDeBERTa-v3 $+0.018$ relative
-to XLM-R); for both MAiDE-up views the intervals of the differences
+to XLM-R). For both MAiDE-up views the intervals of the differences
 included zero. Frozen multilingual-e5 and
-BGE-M3 probes came within about 0.02 of fine-tuning on pooled e-commerce
-sentiment and on provenance. The zero-shot detectors reached only 0.55
-to 0.56 Macro-F1 on fresh hotel provenance, so the MAiDE-up task is far
-easier for supervised models than for general detectors.
+BGE-M3 probes differed from fine-tuned XLM-R by at most 0.02 on pooled
+e-commerce sentiment and on provenance. The zero-shot detectors reached
+only 0.55 to 0.56 Macro-F1 on fresh hotel provenance.
 
 \section{Discussion}
 
-\subsection{What Changes in the Reading of the Scores}
+\subsection{Which Errors Matter in Practice?}
 
-Per-source label counts exposed the RuReviews defect that the corpus
-size hid; entity recurrence and the zero-shot control limit what the
-historical seen-versus-unseen gaps can show; and the fresh test
-separates conclusions that hold under matched retraining from those tied
-to the historical sample (Section~IV-C).
+Suppose a team uses negative predictions to route complaints for
+review. The higher Macro-F1 in Table~\ref{tab:fresh} would favour v2.
+Yet among 300 negative RuReviews texts, v2 missed about 94 per run
+compared with 20 for v1. Across the same three seeds, correct neutral
+predictions rose from 34 to about 191 of 300, while correct positive
+predictions fell from about 284 to 267. A team prioritizing complaint
+detection should therefore check negative recall before switching models.
+These counts describe the balanced test. Estimating a live workload
+would also require the platform's class frequencies and error costs.
 
 \subsection{Is the Fresh Test Simply Harder?}
 
-One objection is that the fresh test differs from the historical one in
-composition, so lower scores need not reflect lost familiarity. The
-composition does differ: the fresh e-commerce components contain 40.7\%
-positive reviews, against 75.7\% in the e-commerce part of the v1 test,
-and Chinese reviews make up 103 of the 163 fresh hotel reviews. Both
-explanations therefore fit the weak XLM-R lead on v1, and the present
-data do not separate them. The test is not uniformly harder, however:
-on hotel provenance the same v1 XLM-R checkpoints lost at most 0.02
-Macro-F1, whereas word TF-IDF lost 0.15 (Fig.~\ref{fig:provenance}).
-For this reason the fresh test is used to compare models trained under
-matched settings, not to compare its scores with historical ones.
+Positive reviews account for 40.7\% of the fresh e-commerce test and
+75.7\% of the historical one. The mix of languages also changed for
+hotel reviews. A difference between tests can reflect composition as
+well as familiarity. The effect varies by model. On hotel provenance,
+mean Macro-F1 across five seeds fell by about 0.008 for multitask and
+0.020 for single-task XLM-R, compared with 0.152 for word TF-IDF
+(Fig.~\ref{fig:provenance}). To compare corpus versions, we therefore
+hold the test reviews fixed.
 
 \subsection{A Protocol for Other Corpora}
 
-Table~\ref{tab:protocol} condenses the checks into a protocol for other
-multi-source corpora with partial labels. When a source lacks entity
-identifiers, as RuReviews does, only the text checks apply, and claims
-about unseen products or users must be restricted to sources that
-record them.
+A fixed sampling quota can hide a broken import in any source.
+Table~\ref{tab:protocol} pairs each check with an action a team can take
+before releasing a benchmark. When a source lacks identifiers, report
+the scope of the text checks separately. For example, 1,963 of our
+2,863 fresh reviews could be screened for recurring entity keys.
+The other 900 came from RuReviews.
 
 \begin{table}[!t]
 \centering
-\caption{Audit Protocol and What It Found in ReviewGuard}
+\caption{Checks Before Releasing a Multi-Source Benchmark}
 \label{tab:protocol}
+\renewcommand{\arraystretch}{1.12}
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}
-\begin{tabularx}{\columnwidth}{@{}L{0.30\columnwidth}L{0.27\columnwidth}Y@{}}
+\begin{tabularx}{\columnwidth}{@{}L{0.24\columnwidth}L{0.31\columnwidth}Y@{}}
 \toprule
-Check & Defect detected & Finding \\
+Check & ReviewGuard finding & Action for a new corpus \\
 \midrule
-Class support per source and version & Class lost without size change & RuReviews neutral 2 $\rightarrow$ 1,004 \\
-Record-level join of versions & Unintended changes elsewhere & 27,000 records identical \\
-Metadata consistency & Fields contradicting the target & Subtype tags 3,500 human reviews as AI \\
-Text overlap across partitions & Exact or normalized repeats & Zero in both versions \\
-Entity overlap, train vs.\ test & Entity dependence behind a clean split & 64.7\% of test records seen \\
-Seen vs.\ unseen with zero-shot control & Stratum difficulty read as memorization & Zero-shot gap $+0.075$, above XLM-R \\
-Partition stability after regeneration & Test membership changes & 5,239 records moved \\
-Fresh entity-disjoint test, frozen & Rankings tied to familiar entities & XLM-R lead over TF-IDF clear only after repair \\
-Encoder and zero-shot controls & Conclusions tied to one model & Encoders shift e-commerce by up to 0.031 \\
+Labels by source & 2 vs.\ 1,004 neutral labels & Reconcile counts with raw rows before sampling \\
+Record identity & 27,000 records unchanged & Compare full records under stable keys \\
+Metadata & 3,500 human texts tagged as AI & Check auxiliary fields against training targets \\
+Text overlap & No repeated text across splits & Group normalized duplicates before splitting \\
+Entity overlap & 64.7\% of test records seen by key & Hold out keys if the goal is performance on new entities \\
+Zero-shot control & Pooled gap of $+0.075$ & Compare class and source mix before inferring memorization \\
+Split stability & 5,239 records moved & Track membership across corpus versions \\
+Fixed test & XLM-R margin grew by 0.031 & Resample the same test cases across all models \\
+Encoder choice & Results varied by encoder & Repeat the comparison with another encoder \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \subsection{Limitations}
 
-On an external test of 22,500 Yandex Geo
-reviews~\cite{yandexgeo}, the repair changed word TF-IDF Macro-F1 by only
-$+0.004$, so the gain shown on RuReviews was not confirmed on external
-reviews. Most sentiment labels derive from ratings or an
-automatic rule, and provenance scores measure agreement with MAiDE-up
-labels in one domain. The fresh test was built by the same researchers,
-although frozen before training; its RuReviews component lacks grouping
-keys, was screened in one containment direction only and had been scored
-earlier by TF-IDF diagnostics, and its
-hotel component has only 163 reviews from 80 hotels, with a language
-distribution substantially different from that of the training data.
-Author strings and hotel names only approximate reviewers and hotels.
-The primary fresh-test comparisons use three seeds and a
-fixed epoch budget, so seed variation is estimated only roughly. The
-zero-shot language model is 4-bit quantized with an untuned prompt and
-may have seen the public RuReviews and MAiDE-up texts in pre-training;
-Perekrestok and Wildberries are the cleaner check.
+The audit covers one corpus. On 22,500 external Yandex Geo
+reviews~\cite{yandexgeo}, word TF-IDF gained only 0.004 Macro-F1 from
+v1 to v2, compared with 0.082 on RuReviews. This external check covers
+only the lexical baseline. Most sentiment labels come from ratings or
+an automatic rule, and provenance is evaluated in one domain.
+
+The research team also built the fresh test. Its RuReviews component
+had already been used for TF-IDF diagnostics and underwent one-way
+containment screening. The hotel component covers only 163 reviews
+under 80 names. Hotel names and author strings are imperfect proxies.
+Three paired seeds give a limited estimate of training variability.
+The 4-bit zero-shot language model used a fixed prompt and may have
+encountered public reviews during pre-training.
 
 \section{Conclusion}
 
-In ReviewGuard both the corpus size and the text-level split looked
-sound, and both hid problems: a parser had reduced one source's neutral
-class to 2 reviews without changing the total, and the historical test
-sampled mostly familiar products and hotels. Neither problem invalidates
-the historical scores, but each limits what they show. On a fresh test
-with new entities, the repair mattered for RuReviews ($+0.154$
-Macro-F1), the clear XLM-R lead over TF-IDF on e-commerce appeared only
-with it, the provenance lead held, and multitask training gave no reliable
-advantage.
+Both versions of ReviewGuard contained 30,000 records and passed
+text-overlap checks, yet these standard checks missed a lost class and
+a test dominated by familiar entities. On the same test reviews, the
+model trained on v2 had higher Macro-F1 but lower recall for negative
+reviews, and XLM-R led word TF-IDF by more.
 
-For multi-source corpora with partial labels, the findings support three
-recommendations. First, count labels per source and per corpus version:
-the total corpus size hid the loss of a whole class. Second, keep entity
-identifiers and report seen-versus-unseen scores with a control system
-that was not fine-tuned, so that stratum difficulty is not read as
-memorization. Third, freeze a test with new entities before training
-the models it will compare.
+For teams building similar corpora, the findings support three
+recommendations. First, compare label counts per source with the raw
+source before applying quotas. Second, track entity recurrence between
+partitions and choose the split for the intended use: predicting new
+reviews of familiar products and predicting reviews of unseen products
+are different tasks. Third, compare models and corpus versions on a
+common frozen test and report which errors became more frequent.
+Without these checks, a team may select a model for a Macro-F1 gain
+that hides more missed complaints or that rests on familiar entities.
 
 \section*{Data Availability}
 
-Code, configurations, the frozen fresh-test manifest and aggregate
-results (without review texts) are available in the
+The main experiment code, configurations, frozen fresh-test manifest
+and aggregate scores (without review texts) are available in the
 \href{https://github.com/Svoppy/review-api/tree/846567025c65eb330cb3366ebf18c7c8dd143691}{ReviewGuard
 repository} (github.com/Svoppy/review-api, commit 8465670). Source datasets are subject
 to their own terms.
 
 \section*{Acknowledgment}
 
-Generative AI was used as follows: Claude (Anthropic) wrote and ran the
-analysis scripts behind all reported results (Sections III--IV), drafted
-and revised every section, including the abstract, tables and figures,
-and condensed the authors' longer manuscript into this version; Codex
-(OpenAI) checked the manuscript against the code and data and wrote and
-ran the post hoc overlap check in Section~IV-C. The authors checked all
-numerical claims against the saved artifacts and take full
-responsibility for the content.
-
+Claude (Anthropic) wrote and ran the main analysis scripts
+(Sections III and IV) and condensed the longer manuscript, drafting
+all sections, tables and figures. Codex (OpenAI) revised the text, figures and tables
+throughout, checked results against code and data, and wrote and ran
+scripts for the parser replay (IV-A), overlap and paired margin checks
+(IV-C) and class counts (V-A). The authors take responsibility for the
+manuscript.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}
