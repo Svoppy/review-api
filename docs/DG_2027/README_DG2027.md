@@ -220,3 +220,8 @@
   C. A Protocol for Other Corpora; D. Limitations.
 - Conclusion: три рекомендации (First/Second/Third).
 - Убран `\IEEEtriggeratref{19}`; статья — 6 страниц (лимит DG).
+
+## ORCID (17.12.2026)
+
+- Под именами авторов добавлены ORCID: Kazikhanov 0009-0003-4678-2335, Meirmanova
+  0000-0002-3841-3754 (взят из статьи ID501, SIST 2026).
