@@ -202,3 +202,21 @@
   Partially Labelled Multilingual Review Corpus». Вариант «Hidden Defects in a Multi-Source
   Review Corpus: An Audit With a Fresh Entity-Disjoint Test» был введён при сокращении без
   согласования и отменён по решению автора.
+
+## Правки по образцу ID501 (SIST 2026, 17.12.2026)
+
+Взято из примера: по рисунку на каждый результат, Discussion с подразделами (включая
+разбор ожидаемого возражения), Conclusion с тремя конкретными рекомендациями.
+Не перенесено: растровые скриншоты графиков, двойные подписи «Figure 1. Fig. 1.».
+
+- Fig. 2 (RQ1): записи и нейтральные метки в полной выгрузке RuReviews — исходник,
+  старый и исправленный загрузчик (90 000/30 000; 60 602/57; 89 999/30 000).
+- Fig. 3 (RQ2): повторяемость сущностей на старом тесте по источникам
+  (`reports/entity-recurrence/v1_seen_unseen.json`).
+- Fig. 6 (RQ3): происхождение отзывов, старый тест против свежего, для тех же моделей v1
+  (TF-IDF 0,900→0,748; ST 0,957→0,937; MT 0,953→0,944).
+- Discussion: A. What Changes in the Reading of the Scores; B. Is the Fresh Test Simply
+  Harder? (состав классов и языков; на происхождении XLM-R теряет ≤0,02, TF-IDF 0,15);
+  C. A Protocol for Other Corpora; D. Limitations.
+- Conclusion: три рекомендации (First/Second/Third).
+- Убран `\IEEEtriggeratref{19}`; статья — 6 страниц (лимит DG).

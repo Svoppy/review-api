@@ -24,7 +24,7 @@
 \usepackage[hidelinks]{hyperref}
 
 \usepackage{pgfplots}
-\usetikzlibrary{positioning,arrows.meta,decorations.pathreplacing}
+\usetikzlibrary{positioning,arrows.meta,decorations.pathreplacing,patterns}
 \pgfplotsset{compat=1.18}
 \definecolor{auditblue}{HTML}{245B83}
 \definecolor{auditteal}{HTML}{27756D}
@@ -300,9 +300,40 @@ the frozen plan.
 
 The raw RuReviews export has 30,000 entries per class. The legacy loader
 produced 60,602 records with 57 neutral labels; the repaired loader
-produces 89,999 records with 30,000 neutral labels. In the historical
+produces 89,999 records with 30,000 neutral labels
+(Fig.~\ref{fig:loader}). In the historical
 sample, 19 texts still contain the literal label token and the longest
 spans 12,778 characters, which links the shortfall to text parsing.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar, bar width=9pt, scale only axis,
+    width=0.80\columnwidth, height=2.7cm,
+    ymin=0, ymax=105, ylabel={Thousands},
+    symbolic x coords={Raw export,Legacy loader,Repaired loader}, xtick=data,
+    enlarge x limits=0.25, ymajorgrids, grid style={gray!20},
+    axis line style={gray!65}, tick style={gray!65},
+    tick label style={font=\footnotesize}, label style={font=\footnotesize},
+    nodes near coords, every node near coord/.append style={font=\scriptsize},
+    point meta=explicit symbolic,
+    legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south,
+      legend columns=2, draw=none, /tikz/every even column/.append style={column sep=6pt}},
+    legend image code/.code={\draw[#1] (0cm,-0.07cm) rectangle (0.18cm,0.1cm);},
+]
+\addplot[fill=auditgray, draw=auditgray] coordinates
+  {(Raw export,90)[90,000] (Legacy loader,60.602)[60,602] (Repaired loader,89.999)[89,999]};
+\addplot[fill=auditteal, draw=auditteal] coordinates
+  {(Raw export,30)[30,000] (Legacy loader,0.057)[57] (Repaired loader,30)[30,000]};
+\legend{All records, Neutral labels}
+\end{axis}
+\end{tikzpicture}
+\caption{Records and neutral labels read from the full RuReviews export.
+The legacy loader merged neutral rows into neighbouring records, so
+57 of 30,000 neutral labels survived.}
+\label{fig:loader}
+\end{figure}
 
 Table~\ref{tab:support} compares class support at fixed quotas. All
 27,000 records outside RuReviews are identical in both snapshots by
@@ -340,9 +371,38 @@ repeated text stays within one partition. Entities, however, recur. The
 historical split shares 1,438 product identifiers or hotel names and 187
 author strings between training and test; 1,948 of the 3,012 test
 records (64.7\%) have a product or hotel name seen in training and 715
-(23.7\%) a seen author string. Regenerating the split after the repair also moved 5,239 of the
+(23.7\%) a seen author string (Fig.~\ref{fig:recurrence}). Regenerating the split after the repair also moved 5,239 of the
 27,000 unchanged records to another partition, so scores on the v1 and
 v2 test partitions cannot be subtracted.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    xbar stacked, bar width=7pt, scale only axis,
+    width=0.58\columnwidth, height=2.6cm,
+    xmin=0, xmax=1100, xlabel={Historical v1 test records},
+    ytick={1,2,3,4,5}, ymin=0.4, ymax=5.6,
+    yticklabels={{Perekrestok, author},{MAiDE-up, hotel},{RuReviews},
+                 {Wildberries, product},{Perekrestok, product}},
+    xmajorgrids, grid style={gray!20},
+    axis line style={gray!65}, tick style={gray!65},
+    tick label style={font=\footnotesize}, label style={font=\footnotesize},
+    legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south,
+      legend columns=3, draw=none, /tikz/every even column/.append style={column sep=4pt}},
+    legend image code/.code={\draw[#1] (0cm,-0.07cm) rectangle (0.18cm,0.1cm);},
+]
+\addplot[fill=auditteal, draw=auditteal] coordinates {(715,1) (660,2) (0,3) (682,4) (606,5)};
+\addplot[fill=auditgray!45, draw=auditgray] coordinates {(299,1) (40,2) (0,3) (318,4) (408,5)};
+\addplot[fill=white, draw=auditgray, pattern=north east lines, pattern color=auditgray] coordinates {(0,1) (0,2) (298,3) (0,4) (0,5)};
+\legend{Seen in training, Unseen, No grouping key}
+\end{axis}
+\end{tikzpicture}
+\caption{Entity recurrence on the historical test. Despite a clean
+text-level split, most records with a grouping key belong to a product,
+hotel name or author string that also occurs in training.}
+\label{fig:recurrence}
+\end{figure}
 
 Table~\ref{tab:seen} shows whether recurrence affected the historical
 scores. Pooled over sources, multitask XLM-R scores 0.057 higher on seen
@@ -516,8 +576,37 @@ finding is specific to XLM-R: mDeBERTa-v3 trained on v1 already exceeded
 TF-IDF by 0.029 ($[0.012, 0.046]$). On
 hotel provenance the historical multitask model kept a large lead
 ($+0.197$, $[0.132, 0.263]$): its fresh score of 0.944 is close to its
-historical 0.953, whereas TF-IDF fell from 0.90 to 0.75. This result
+historical 0.953, whereas TF-IDF fell from 0.90 to 0.75
+(Fig.~\ref{fig:provenance}). This result
 rests on 163 reviews from 80 hotels.
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    scale only axis, width=0.58\columnwidth, height=1.9cm,
+    xmin=0.70, xmax=1.0, ymin=0.4, ymax=3.6,
+    ytick={1,2,3}, yticklabels={Word TF-IDF, Single-task XLM-R, Multitask XLM-R},
+    xlabel={Provenance Macro-F1}, xmajorgrids, grid style={gray!20},
+    axis line style={gray!65}, tick style={gray!65},
+    tick label style={font=\footnotesize}, label style={font=\footnotesize},
+    xticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+    legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south,
+      legend columns=2, draw=none, /tikz/every even column/.append style={column sep=6pt}},
+]
+\draw[gray!60, line width=1.2pt] (axis cs:0.748,1) -- (axis cs:0.900,1);
+\draw[gray!60, line width=1.2pt] (axis cs:0.937,2) -- (axis cs:0.957,2);
+\draw[gray!60, line width=1.2pt] (axis cs:0.944,3) -- (axis cs:0.953,3);
+\addplot[only marks, mark=*, mark size=2pt, auditgray] coordinates {(0.900,1) (0.957,2) (0.953,3)};
+\addplot[only marks, mark=*, mark size=2pt, auditteal] coordinates {(0.748,1) (0.937,2) (0.944,3)};
+\legend{Historical v1 test, Fresh test}
+\end{axis}
+\end{tikzpicture}
+\caption{Hotel provenance for the same v1-trained models on the
+historical test and on the fresh test with unseen hotel names (XLM-R:
+mean of five seeds).}
+\label{fig:provenance}
+\end{figure}
 
 \textit{Multitask versus single-task.} In the matched design, multitask
 XLM-R exceeded the single-task arm by 0.014 on provenance
@@ -537,6 +626,8 @@ easier for supervised models than for general detectors.
 
 \section{Discussion}
 
+\subsection{What Changes in the Reading of the Scores}
+
 Three findings change how the ReviewGuard scores should be read. First,
 the RuReviews defect was visible only in per-source label counts; with
 the test fixed, the repair raised XLM-R Macro-F1 on unseen RuReviews
@@ -551,11 +642,21 @@ conclusions: the XLM-R lead over TF-IDF on e-commerce sentiment was clear
 only after the repair (mDeBERTa-v3 led already on v1), the provenance lead held, and multitask training showed no
 reliable advantage.
 
-Two explanations fit the weak XLM-R lead on v1: part of the
-within-split advantage may reflect familiarity with the test
-distribution, and the fresh e-commerce components weight the harder
-negative and neutral classes more heavily (40.7\% positive, against
-75.7\% in the e-commerce part of the v1 test). The present data do not separate them.
+\subsection{Is the Fresh Test Simply Harder?}
+
+One objection is that the fresh test differs from the historical one in
+composition, so lower scores need not reflect lost familiarity. The
+composition does differ: the fresh e-commerce components contain 40.7\%
+positive reviews, against 75.7\% in the e-commerce part of the v1 test,
+and Chinese reviews make up 103 of the 163 fresh hotel reviews. Both
+explanations therefore fit the weak XLM-R lead on v1, and the present
+data do not separate them. The test is not uniformly harder, however:
+on hotel provenance the same v1 XLM-R checkpoints lost at most 0.02
+Macro-F1, whereas word TF-IDF lost 0.15 (Fig.~\ref{fig:provenance}).
+For this reason the fresh test is used to compare models trained under
+matched settings, not to compare its scores with historical ones.
+
+\subsection{A Protocol for Other Corpora}
 
 Table~\ref{tab:protocol} condenses the checks into a protocol for other
 multi-source corpora with partial labels. When a source lacks entity
@@ -586,7 +687,9 @@ Encoder and zero-shot controls & Conclusions tied to one model & Encoders shift 
 \end{tabularx}
 \end{table}
 
-\textit{Limitations.} Most sentiment labels derive from ratings or an
+\subsection{Limitations}
+
+Most sentiment labels derive from ratings or an
 automatic rule, and provenance scores measure agreement with MAiDE-up
 labels in one domain. The fresh test was built by the same researchers,
 although frozen before training; its RuReviews component lacks grouping
@@ -611,10 +714,15 @@ the historical scores, but each limits what they show. On a fresh test
 with new entities, the repair mattered for RuReviews ($+0.154$
 Macro-F1), the clear XLM-R lead over TF-IDF on e-commerce appeared only
 with it, the provenance lead held, and multitask training gave no reliable
-advantage. For multi-source corpora with partial labels, the practical
-lesson is to count labels per source and version, keep entity
-identifiers, and freeze a test with new entities before training the
-models it will compare.
+advantage.
+
+For multi-source corpora with partial labels, the findings support three
+recommendations. First, count labels per source and per corpus version:
+the total corpus size hid the loss of a whole class. Second, keep entity
+identifiers and report seen-versus-unseen scores with a control system
+that was not fine-tuned, so that stratum difficulty is not read as
+memorization. Third, freeze a test with new entities before training
+the models it will compare.
 
 \section*{Data Availability}
 
@@ -636,7 +744,6 @@ numerical claims against the saved artifacts and take full
 responsibility for the content.
 
 
-\IEEEtriggeratref{19}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
