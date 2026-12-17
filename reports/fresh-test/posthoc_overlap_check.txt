@@ -1,0 +1,31 @@
+Flagged records: 28 Counter({'rureviews': 28})
+Sequences by length: Counter({3: 28, 4: 3, 5: 1}) sources: Counter({'rureviews': 29, 'perekrestok': 3})
+Records with a match in training: {'joint_reviews.article30k.jsonl': 10, 'joint_reviews.article30k.v2.jsonl': 18} union: 20
+Labels: Counter({'negative': 20, 'neutral': 5, 'positive': 3})
+Confirmed with the project bidirectional filter.
+sentiment_rureviews 900 (XLM-R v2-v1, XLM-R minus TF-IDF v1, XLM-R minus TF-IDF v2)
+estimate, then lower and upper 95% paired record bootstrap bounds
+[[ 0.154266 -0.002288  0.069579]
+ [ 0.126043 -0.029254  0.042004]
+ [ 0.181246  0.02358   0.099001]]
+sentiment_rureviews 872 (XLM-R v2-v1, XLM-R minus TF-IDF v1, XLM-R minus TF-IDF v2)
+estimate, then lower and upper 95% paired record bootstrap bounds
+[[ 0.155     0.000316  0.07246 ]
+ [ 0.125298 -0.026688  0.044221]
+ [ 0.184634  0.027207  0.100438]]
+sentiment_ecommerce_pooled 2700 (XLM-R v2-v1, XLM-R minus TF-IDF v1, XLM-R minus TF-IDF v2)
+estimate, then lower and upper 95% paired record bootstrap bounds
+[[ 0.054977  0.011204  0.042432]
+ [ 0.039486 -0.00543   0.025995]
+ [ 0.069727  0.028021  0.057768]]
+sentiment_ecommerce_pooled 2672 (XLM-R v2-v1, XLM-R minus TF-IDF v1, XLM-R minus TF-IDF v2)
+estimate, then lower and upper 95% paired record bootstrap bounds
+[[ 0.054891  0.012457  0.043032]
+ [ 0.039869 -0.003727  0.026645]
+ [ 0.070547  0.028937  0.058947]]
+v1 seen: True Chinese/total 47 660
+v1 seen: False Chinese/total 26 40
+fresh Chinese/total 103 163
+Perekrestok author strings, most frequent count 3407 813
+hotel grouping key equals title 7000 7000
+hotel grouping key equals title 163 163
