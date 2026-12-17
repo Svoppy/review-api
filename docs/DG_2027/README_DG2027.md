@@ -54,7 +54,7 @@
 
 1. E-mail автора вписан (`255735@astanait.edu.kz`). У руководителя
    стоит `a.meirmanova@astanait.edu.kz` (из её публикации в AITU Journal) — подтвердить у неё. ORCID — по желанию.
-2. Репозиторий публичный. Data Availability ссылается на commit `8465670` ветки
+2. Репозиторий публичный. Data Availability ссылается на commit `cdb4515` ветки
    `research/article30k-v2`: в ветке по умолчанию `dissertation-mvp` отчётов fresh-test нет.
 3. **Проверить индексацию ссылок** в университетском доступе Scopus или WoS (нужно ≥ 8 из 26).
    Scopus Advanced Search:
