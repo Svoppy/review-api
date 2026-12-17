@@ -113,12 +113,15 @@ machine-generated text detection, evaluation validity
 \label{fig:workflow}
 \end{figure*}
 
-A team assembling a review corpus might check that each source
-contributes its quota and that no test text appears in training.
-ReviewGuard passed both checks. Yet one source contributed 3,000
-records without a single correctly parsed neutral label. A second
-problem remained even after grouping identical texts. Different
-reviews could describe a product the model had already encountered.
+Suppose a platform chooses a sentiment model to route complaints and
+compares candidates by Macro-F1 on a multi-source review corpus. The
+team checks that each source contributes its quota and that no test
+text appears in training. ReviewGuard passed both checks. Yet one
+source contributed 3,000 records without a single correctly parsed
+neutral label, and most test reviews described a product or hotel
+already seen in training. After the repair, Macro-F1 rose, but the
+model missed about 94 of 300 negative reviews in that source instead
+of 20.
 
 We examine both issues in ReviewGuard, which uses XLM-RoBERTa
 (XLM-R)~\cite{conneau2020xlmr} to predict review sentiment and text
@@ -471,8 +474,7 @@ Neutral recall rose from 0.11 to 0.64 (Fig.~\ref{fig:recall}).
 Negative recall fell from 0.93 to 0.69 and positive recall from 0.95 to
 0.89. Word and character TF-IDF showed the same trade-off with smaller
 Macro-F1 gains (0.082 and 0.079). On Perekrestok, XLM-R lost 0.025
-($[-0.043,-0.009]$, adjusted $p=0.026$). Resampling seed pairs gave
-$[-0.048,-0.002]$. The other three primary v2 versus v1 comparisons
+($[-0.043,-0.009]$, adjusted $p=0.026$). The other three primary v2 versus v1 comparisons
 had intervals including zero.
 
 In a post hoc
@@ -575,17 +577,12 @@ MT versus ST result survives Holm's correction.}
 \textit{How much did the lead over TF-IDF change?} On the same 2,700
 e-commerce reviews, the XLM-R lead over word TF-IDF was $+0.011$
 ($[-0.005,0.028]$) for v1 and $+0.042$ ($[0.026,0.058]$) for v2
-(Fig.~\ref{fig:fresh-deltas}). We directly compared these margins in
-an exploratory analysis. In each of 10,000 paired bootstrap draws, we
-resampled the same reviews for all four systems and subtracted the v1
-margin from the v2 margin. The increase was $+0.031$ (95\% percentile
-interval $[0.013,0.049]$). Also resampling the three matched seed pairs
-gave $[0.012,0.051]$. These secondary comparisons have no adjustment
-for multiple testing.
+(Fig.~\ref{fig:fresh-deltas}). An exploratory paired bootstrap over
+the same reviews put the increase at $+0.031$ ($[0.013,0.049]$;
+$[0.012,0.051]$ when seed pairs are also resampled), without
+adjustment for multiple testing.
 
-The pattern depends on the encoder. On v1, mDeBERTa-v3 already led
-TF-IDF by 0.029 ($[0.012,0.046]$). On
-hotel provenance the historical multitask model kept a large lead
+On hotel provenance the historical multitask model kept a large lead
 ($+0.197$, $[0.132, 0.263]$). Its fresh score of 0.944 is close to its
 historical 0.953, whereas TF-IDF fell from 0.90 to 0.75
 (Fig.~\ref{fig:provenance}). This result
@@ -619,20 +616,16 @@ scores average five runs.}
 \label{fig:provenance}
 \end{figure}
 
-\textit{Multitask versus single-task.} In the matched design, multitask
-XLM-R exceeded the single-task arm by 0.014 on provenance
-($[0.002, 0.030]$) and by 0.004 on binary sentiment
-($[-0.023, 0.034]$). After Holm's correction neither difference is
-distinguishable from zero (adjusted $p=0.26$ and $1.00$), and with seed
-resampling the provenance interval widens to $[-0.013, 0.043]$.
-
-\textit{Control systems.} Changing the encoder moved pooled e-commerce
-Macro-F1 by up to 0.031 (mBERT $-0.031$, mDeBERTa-v3 $+0.018$ relative
-to XLM-R). For both MAiDE-up views the intervals of the differences
-included zero. Frozen multilingual-e5 and
-BGE-M3 probes differed from fine-tuned XLM-R by at most 0.02 on pooled
-e-commerce sentiment and on provenance. The zero-shot detectors reached
-only 0.55 to 0.56 Macro-F1 on fresh hotel provenance.
+\textit{Secondary comparisons.} Neither the training design nor the
+encoder changed these conclusions. Multitask XLM-R exceeded the
+single-task arm by 0.014 on provenance and 0.004 on binary sentiment,
+and after Holm's correction neither difference is distinguishable from
+zero (adjusted $p=0.26$ and $1.00$). Other encoders moved pooled e-commerce Macro-F1 by up to 0.031
+(mBERT $-0.031$, mDeBERTa-v3 $+0.018$), and on v1 mDeBERTa-v3 already
+led TF-IDF by 0.029, so the size of the lead over TF-IDF depends on the
+encoder. Frozen embedding probes differed from fine-tuned XLM-R by at
+most 0.02, and zero-shot detectors reached only 0.55 to 0.56 Macro-F1 on
+fresh hotel provenance.
 
 \section{Discussion}
 
@@ -643,8 +636,10 @@ review. The higher Macro-F1 in Table~\ref{tab:fresh} would favour v2.
 Yet among 300 negative RuReviews texts, v2 missed about 94 per run
 compared with 20 for v1. Across the same three seeds, correct neutral
 predictions rose from 34 to about 191 of 300, while correct positive
-predictions fell from about 284 to 267. A team prioritizing complaint
-detection should therefore check negative recall before switching models.
+predictions fell from about 284 to 267. No version dominates. The v2
+model suits uses where neutral reviews matter, such as summarizing mixed
+feedback, whereas a team routing complaints should not switch to it on
+Macro-F1 alone.
 These counts describe the balanced test. Estimating a live workload
 would also require the platform's class frequencies and error costs.
 
@@ -661,7 +656,10 @@ hold the test reviews fixed.
 
 \subsection{A Protocol for Other Corpora}
 
-A fixed sampling quota can hide a broken import in any source.
+The defect is not specific to our code. The public RuReviews file
+spells the label \texttt{neautral} and keeps line breaks inside quoted
+fields, so any loader that expects standard label names or one record
+per line can drop the class while a sampling quota still fills.
 Table~\ref{tab:protocol} pairs each check with an action a team can take
 before releasing a benchmark. When a source lacks identifiers, report
 the scope of the text checks separately. For example, 1,963 of our
