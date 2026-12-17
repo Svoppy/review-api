@@ -195,3 +195,10 @@
 - Бывший рисунок разностей теперь Fig. 3.
 - Статья стала 6 страниц (лимит DG 4–6); колонки литературы выровнены через
   `\IEEEtriggeratref{19}`.
+
+## Название (17.12.2026)
+
+- Возвращено исходное название полной версии: «Construction and Methodological Audit of a
+  Partially Labelled Multilingual Review Corpus». Вариант «Hidden Defects in a Multi-Source
+  Review Corpus: An Audit With a Fresh Entity-Disjoint Test» был введён при сокращении без
+  согласования и отменён по решению автора.
