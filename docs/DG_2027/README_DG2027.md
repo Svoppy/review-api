@@ -54,7 +54,7 @@
 
 1. E-mail автора вписан (`255735@astanait.edu.kz`). У руководителя
    стоит `a.meirmanova@astanait.edu.kz` (из её публикации в AITU Journal) — подтвердить у неё. ORCID — по желанию.
-2. Репозиторий публичный. Data Availability ссылается на commit `3eadb6f` ветки
+2. Репозиторий публичный. Data Availability ссылается на commit `8465670` ветки
    `research/article30k-v2`: в ветке по умолчанию `dissertation-mvp` отчётов fresh-test нет.
 3. **Проверить индексацию ссылок** в университетском доступе Scopus или WoS (нужно ≥ 8 из 25).
    Scopus Advanced Search:
@@ -170,6 +170,7 @@
   и данными и был написан и запущен пост-хок анализ пересечений из раздела IV-C.
 - Скрипт этого анализа добавлен в репозиторий: `scripts/check_fresh_overlap_posthoc.py`,
   его вывод — `reports/fresh-test/posthoc_overlap_check.txt` (повторный запуск дал тот же вывод).
-  Оба файла пока не закоммичены: commit `3eadb6f` в Data Availability их не содержит.
+  Оба файла закоммичены в `8465670` (ветка `research/article30k-v2`, запушено 17.12.2026);
+  Data Availability ссылается на этот commit.
 - Ещё 4 записи Scopus по открытым каталогам найти не удалось — нужен университетский доступ
   (запрос выше).
