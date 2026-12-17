@@ -24,6 +24,7 @@
 \usepackage[hidelinks]{hyperref}
 
 \usepackage{pgfplots}
+\usetikzlibrary{positioning,arrows.meta,decorations.pathreplacing}
 \pgfplotsset{compat=1.18}
 \definecolor{auditblue}{HTML}{245B83}
 \definecolor{auditteal}{HTML}{27756D}
@@ -113,7 +114,7 @@ removed the neutral class from one source; a split that held out every
 repeated text still left most test records attached to familiar
 entities; and a fresh entity-disjoint test, frozen before training,
 shows which model comparisons survive once both problems are removed.
-Three research questions (RQ) structure the paper:
+Three research questions (RQ) structure the paper (Fig.~\ref{fig:workflow}):
 \begin{itemize}
 \item RQ1: What does a per-source audit of label support reveal that the
 overall corpus size conceals?
@@ -155,6 +156,33 @@ corpus with partial labels and to measure how each changes an
 evaluation decision.
 
 \section{Methodology}
+
+\begin{figure*}[!t]
+\centering
+\begin{tikzpicture}[
+  node distance=0.32cm,
+  stage/.style={draw=#1, fill=#1!8, rounded corners=2pt, line width=0.6pt,
+    text width=2.05cm, minimum height=1.55cm, align=center, font=\scriptsize,
+    inner sep=2pt},
+  arr/.style={-{Stealth[length=4pt]}, line width=0.7pt, gray!75},
+  lab/.style={font=\scriptsize\itshape, text=gray!80!black}]
+\node[stage=auditgray] (src) {\textbf{Four public sources}\\Perekrestok, Wildberries, RuReviews, MAiDE-up};
+\node[stage=auditgray, right=of src] (snap) {\textbf{Two snapshots}\\30,000 records each\\v1: legacy parser\\v2: repaired parser};
+\node[stage=auditteal, right=of snap] (aud) {\textbf{Corpus audit}\\label support per source, record-level join (RQ1)};
+\node[stage=auditteal, right=of aud] (spl) {\textbf{Split audit}\\text overlap, entity recurrence, seen vs.\ unseen with zero-shot control (RQ2)};
+\node[stage=auditblue, right=of spl] (fr) {\textbf{Frozen fresh test}\\2,863 reviews, new entities, digests before training};
+\node[stage=auditblue, right=of fr] (tr) {\textbf{Matched retraining}\\TF-IDF, XLM-R MT/ST, encoder and zero-shot controls};
+\node[stage=auditblue, right=of tr] (cmp) {\textbf{Paired comparisons}\\bootstrap, randomization test, Holm (RQ3)};
+\foreach \a/\b in {src/snap,snap/aud,aud/spl,spl/fr,fr/tr,tr/cmp} \draw[arr] (\a) -- (\b);
+\draw[decorate,decoration={brace,amplitude=4pt,mirror},gray!70] ([yshift=-3pt]src.south west) -- node[lab,below=4pt]{data} ([yshift=-3pt]snap.south east);
+\draw[decorate,decoration={brace,amplitude=4pt,mirror},gray!70] ([yshift=-3pt]aud.south west) -- node[lab,below=4pt]{audits of the existing corpus and split} ([yshift=-3pt]spl.south east);
+\draw[decorate,decoration={brace,amplitude=4pt,mirror},gray!70] ([yshift=-3pt]fr.south west) -- node[lab,below=4pt]{new evaluation under matched settings} ([yshift=-3pt]cmp.south east);
+\end{tikzpicture}
+\caption{Study workflow. Both corpus snapshots are audited first; the
+fresh entity-disjoint test is frozen before any model compared on it is
+trained.}
+\label{fig:workflow}
+\end{figure*}
 
 \subsection{Corpus and Labels}
 
@@ -373,7 +401,7 @@ entities.
 \textit{Effect of the repair.} With configuration, seeds and test fixed,
 training on v2 instead of v1 raised XLM-R Macro-F1 on fresh RuReviews by
 0.154 ($[0.126, 0.181]$; Holm-adjusted $p<0.001$;
-Table~\ref{tab:fresh}, Fig.~\ref{fig:fresh-deltas}). Neutral recall rose from 0.11 to 0.64, while
+Table~\ref{tab:fresh}, Fig.~\ref{fig:fresh-deltas}). Neutral recall rose from 0.11 to 0.64 (Fig.~\ref{fig:recall}), while
 negative and positive recall fell from 0.93 to 0.69 and from 0.95 to
 0.89; word and character TF-IDF show the same trade-off with smaller
 gains (0.082 and 0.079). On Perekrestok the v2 model was lower by 0.025
@@ -386,6 +414,37 @@ check, 28 of the 900 RuReviews test records contained a complete earlier
 text of three to five tokens; excluding them changed the RuReviews gain
 from 0.154 to 0.155 ($[0.125, 0.185]$) and the pooled e-commerce
 advantage of v2-trained XLM-R over word TF-IDF from 0.042 to 0.043.
+
+
+\begin{figure}[!t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    ybar, bar width=4.2pt, scale only axis,
+    width=0.80\columnwidth, height=2.9cm,
+    ymin=0, ymax=1.08, ytick={0,0.25,0.5,0.75,1},
+    symbolic x coords={Negative,Neutral,Positive}, xtick=data,
+    enlarge x limits=0.25,
+    ylabel={Recall}, ymajorgrids, grid style={gray!20},
+    axis line style={gray!65}, tick style={gray!65},
+    tick label style={font=\footnotesize}, label style={font=\footnotesize},
+    yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+    legend style={font=\scriptsize, at={(0.5,1.03)}, anchor=south,
+      legend columns=4, draw=none, /tikz/every even column/.append style={column sep=4pt}},
+    legend image code/.code={\draw[#1] (0cm,-0.07cm) rectangle (0.18cm,0.1cm);},
+]
+\addplot[fill=auditgray!45, draw=auditgray] coordinates {(Negative,0.873) (Neutral,0.153) (Positive,0.917)};
+\addplot[fill=auditgray, draw=auditgray] coordinates {(Negative,0.533) (Neutral,0.760) (Positive,0.690)};
+\addplot[fill=auditteal!40, draw=auditteal] coordinates {(Negative,0.932) (Neutral,0.113) (Positive,0.948)};
+\addplot[fill=auditteal, draw=auditteal] coordinates {(Negative,0.687) (Neutral,0.638) (Positive,0.891)};
+\legend{TF-IDF v1, TF-IDF v2, XLM-R v1, XLM-R v2}
+\end{axis}
+\end{tikzpicture}
+\caption{Per-class recall on the 900 fresh RuReviews texts for models
+trained on v1 and on v2 (XLM-R: multitask, mean of three seeds). The
+repair restores the neutral class at some cost to the polar classes.}
+\label{fig:recall}
+\end{figure}
 
 \begin{table}[!t]
 \centering
@@ -569,7 +628,7 @@ to their own terms.
 
 Generative AI was used as follows: Claude (Anthropic) wrote and ran the
 analysis scripts behind all reported results (Sections III--IV), drafted
-and revised every section, including the abstract, tables and figure,
+and revised every section, including the abstract, tables and figures,
 and condensed the authors' longer manuscript into this version; Codex
 (OpenAI) checked the manuscript against the code and data and wrote and
 ran the post hoc overlap check in Section~IV-C. The authors checked all
@@ -577,6 +636,7 @@ numerical claims against the saved artifacts and take full
 responsibility for the content.
 
 
+\IEEEtriggeratref{19}
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 
