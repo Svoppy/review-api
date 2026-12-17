@@ -143,7 +143,7 @@ overall corpus size conceals?
 \item RQ2: Which products, hotel names and author strings recur across
 partitions, and how do scores vary with recurrence?
 \item RQ3: Which model conclusions change under matched retraining and
-a common test screened for overlap?
+a fresh test screened for overlap?
 \end{itemize}
 
 \section{Related Work}
@@ -220,7 +220,8 @@ keys. RuReviews provides neither product nor author identifiers.
 We re-scored the 15 saved v1 XLM-R checkpoints (five seeds each of a
 multitask and two single-task configurations) and a term frequency--inverse document frequency (TF-IDF) baseline on
 the historical test, reproducing the archived scores. A test record is
-\textit{seen} if its grouping key occurs in training. We assessed product or
+\textit{seen} if its grouping key (product identifier, hotel name or
+author string) occurs in training. We assessed product or
 hotel recurrence separately from author recurrence. As in the
 historical reports, sentiment here is three-class Macro-F1 for every
 source, including MAiDE-up, which has no neutral reviews. On the fresh
@@ -285,7 +286,8 @@ The primary metric is Macro-F1. E-commerce components use three-class
 Macro-F1; MAiDE-up sentiment and provenance use binary Macro-F1.
 Each primary comparison averages differences over three paired training
 seeds, with a 95\% percentile interval from 2,000 bootstrap replicates. Hypothesis tests
-use a paired approximate randomization test with 9,999 draws. MAiDE-up
+use a paired approximate randomization test, which randomly swaps the
+two systems' predictions, with 9,999 draws. MAiDE-up
 reviews are resampled and permuted by hotel name. Holm's correction covers
 seven primary comparisons (the repair on five component views, the
 architecture on two MAiDE-up views). A two-level bootstrap that also
@@ -386,7 +388,7 @@ scores would therefore mix model changes with changes in test cases.
     width=0.58\columnwidth, height=2.6cm,
     xmin=0, xmax=1100, xlabel={Historical v1 test records},
     ytick={1,2,3,4,5}, ymin=0.4, ymax=5.6,
-    yticklabels={{Perekrestok, author},{MAiDE-up, hotel},{RuReviews},
+    yticklabels={{RuReviews},{Perekrestok, author},{MAiDE-up, hotel},
                  {Wildberries, product},{Perekrestok, product}},
     xmajorgrids, grid style={gray!20},
     axis line style={gray!65}, tick style={gray!65},
@@ -395,9 +397,9 @@ scores would therefore mix model changes with changes in test cases.
       legend columns=3, draw=none, /tikz/every even column/.append style={column sep=4pt}},
     legend image code/.code={\draw[#1] (0cm,-0.07cm) rectangle (0.18cm,0.1cm);},
 ]
-\addplot[fill=auditteal, draw=auditteal] coordinates {(715,1) (660,2) (0,3) (682,4) (606,5)};
-\addplot[fill=auditgray!45, draw=auditgray] coordinates {(299,1) (40,2) (0,3) (318,4) (408,5)};
-\addplot[fill=white, draw=auditgray, pattern=north east lines, pattern color=auditgray] coordinates {(0,1) (0,2) (298,3) (0,4) (0,5)};
+\addplot[fill=auditteal, draw=auditteal] coordinates {(0,1) (715,2) (660,3) (682,4) (606,5)};
+\addplot[fill=auditgray!45, draw=auditgray] coordinates {(0,1) (299,2) (40,3) (318,4) (408,5)};
+\addplot[fill=white, draw=auditgray, pattern=north east lines, pattern color=auditgray] coordinates {(298,1) (0,2) (0,3) (0,4) (0,5)};
 \legend{Seen in training, Unseen, No grouping key}
 \end{axis}
 \end{tikzpicture}
@@ -445,7 +447,7 @@ Perekrestok & 715/299   & \makecell{$+0.057$\\$[-.102,.200]$} & \makecell{$+0.07
 \multicolumn{5}{@{}l}{\textit{Provenance, hotel name}} \\
 MAiDE-up    & 660/40    & \makecell{$+0.265$\\$[.105,.431]$}  & \makecell{$+0.035$\\$[-.028,.123]$} & \makecell{$+0.157$\\$[.004,.325]$} \\
 \bottomrule
-\multicolumn{5}{@{}p{0.96\columnwidth}@{}}{\footnotesize Zero-shot: Qwen2.5-7B for sentiment, Fast-DetectGPT for provenance. MT: multitask. Sentiment is three-class for all sources. RuReviews lacks entity identifiers. Brackets: 95\% entity-cluster bootstrap intervals.}
+\multicolumn{5}{@{}p{0.96\columnwidth}@{}}{\footnotesize Zero-shot: Qwen2.5-7B for sentiment, Fast-DetectGPT for provenance. MT: multitask. Sentiment is three-class for all sources. RuReviews lacks entity identifiers. Brackets: 95\% bootstrap intervals resampling entities.}
 \end{tabular}
 \end{table}
 
@@ -699,8 +701,8 @@ only the lexical baseline. Most sentiment labels come from ratings or
 an automatic rule, and provenance is evaluated in one domain.
 
 The research team also built the fresh test. Its RuReviews component
-had already been used for TF-IDF diagnostics and underwent one-way
-containment screening. The hotel component covers only 163 reviews
+had already been used for TF-IDF diagnostics and was screened only for
+candidates contained in earlier texts. The hotel component covers only 163 reviews
 under 80 names. Hotel names and author strings are imperfect proxies.
 Three paired seeds give a limited estimate of training variability.
 The 4-bit zero-shot language model used a fixed prompt and may have

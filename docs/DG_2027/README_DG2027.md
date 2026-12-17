@@ -269,3 +269,12 @@
   0.017); сравнение архитектур обучалось только на MAiDE-up; грамматика; «+0.000» → «0.000»;
   «revised» → «repaired»; «Holm's correction».
 - Аннотация называет v1, v2 и fresh test и заканчивается рекомендацией.
+
+## Мелкие правки после ревью (17.12.2026)
+
+- Рис. 3: источники в порядке Табл. II, RuReviews внизу.
+- RQ3: «common test» → «fresh test», как в заголовке результатов.
+- Пояснены термины: grouping key, approximate randomization test, one-way containment,
+  entity-cluster bootstrap.
+- Рис. 5 и Табл. III не менялись: перенос фразы через плавающий рисунок — обычная
+  вёрстка IEEE, таблица читается.
